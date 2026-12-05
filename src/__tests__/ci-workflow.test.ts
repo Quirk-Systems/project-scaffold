@@ -268,10 +268,10 @@ describe("CI workflow contract", () => {
     expect(audit.if).toBeUndefined();
     expect(scan.if).toBe("${{ !cancelled() }}");
     expect(scan.uses).toBe(
-      "trufflesecurity/trufflehog@31ce31ee1abbcc7dc8eee5764c17121c3044c8b2",
+      "trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71",
     );
     expect(scan.with).toEqual({
-      version: "3.99.7",
+      version: "3.100.1",
       extra_args: "--results=verified,unknown",
     });
     expect(source).toContain(`${scan.uses} # v${scan.with?.version}`);
