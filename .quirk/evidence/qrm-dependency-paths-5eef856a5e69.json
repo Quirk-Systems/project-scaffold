@@ -1,0 +1,128 @@
+{
+  "schema_version": "evidence-receipt.v1",
+  "receipt_id": "qreceipt.qrm-dependency-paths.5eef856a5e69",
+  "repository": "Quirk-Systems/project-scaffold",
+  "status": "verified",
+  "subject": {
+    "base_commit": "bc65194d2b6fb8edc4d8c7e3f14b0e60fca94c58",
+    "commit": "5eef856a5e6911164b0d9067e57fd0e246f91b3f",
+    "changed_paths": [
+      ".github/workflows/ci.yml",
+      ".github/workflows/deps-audit.yml",
+      "bun.lock",
+      "docs/security/2026-12-05-dependency-reconciliation.md",
+      "package.json",
+      "src/__tests__/ci-workflow.test.ts"
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "qclaim.qrm-dependency-paths.5eef856a5e69",
+      "claim_type": "evidence",
+      "authority_effect": "none",
+      "statement": "The six listed paths form the tested combined change. The manifest and lock determine the audited package graph, the two workflow files identify the CI runtime and action versions, the CI regression test checks the scanner and version pair, and the security report maps package ranges, application exposure and existing review branches. Per-platform results are recorded in qreceipt.qrm-dependencies.5eef856a5e69 at source commit 6384e80c606c39318bb6b9631fba2f8c1c4640be, digest sha256:124bac8e27e964c0c7da0d7ea9423fabe2099584a94ff61c9f45453183befbdf.",
+      "evidence_paths": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/deps-audit.yml",
+        "bun.lock",
+        "docs/security/2026-12-05-dependency-reconciliation.md",
+        "package.json",
+        "src/__tests__/ci-workflow.test.ts"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "state": "present",
+      "git_blob": "98d6fa54f90ac459b882bc8b28c7efd627166b90",
+      "sha256": "sha256:fc0ae338b38c036178acac85d88cd28095506ed011541ae388fc079d59e5e8d1"
+    },
+    {
+      "path": ".github/workflows/deps-audit.yml",
+      "state": "present",
+      "git_blob": "84fa00c15219c1a6f87eb3e0a9b0f805095e397f",
+      "sha256": "sha256:0181b1742bbcc4f425eb98a2cb5c21e81d29d0876db88239a18206bdabaa2dd9"
+    },
+    {
+      "path": "bun.lock",
+      "state": "present",
+      "git_blob": "a1748c09b18c5326474ff3fbc90a512efd62e72b",
+      "sha256": "sha256:da4438e0b79088d583dce30223ddcd3a6c683e4117454f3f9b1b0cdd083b4c5b"
+    },
+    {
+      "path": "docs/security/2026-12-05-dependency-reconciliation.md",
+      "state": "present",
+      "git_blob": "c7bd14da993ecb9aad723ad54de84e989058dbd0",
+      "sha256": "sha256:b3b9fffc0ac608c00b1d17652ccea240cee86e33df8ffb1d554c419af42e37df"
+    },
+    {
+      "path": "package.json",
+      "state": "present",
+      "git_blob": "bb13ebc415f5f65808a951da61c290d7affbfbd4",
+      "sha256": "sha256:069573796fe1722edd76fcb332dbd80189c60091cccf70e6a189b700852a7f67"
+    },
+    {
+      "path": "src/__tests__/ci-workflow.test.ts",
+      "state": "present",
+      "git_blob": "17e956c488db3d9bf6ca3099dde93fc5997757e3",
+      "sha256": "sha256:b72e0ab7798b9060f7b25df74f0854ec53353eebdbbd7b17581391976186c0ae"
+    }
+  ],
+  "verification": {
+    "commands": [
+      {
+        "command": "bun install --frozen-lockfile",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "git diff --exit-code -- bun.lock package.json",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun audit --prod",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun audit",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "echo 'fix(deps): reconcile dependency upgrades' | bun run commitlint",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun run validate",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun run test:coverage",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun run test:e2e --project=chromium --config=../scratch-playwright.config.ts",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "git diff --exit-code",
+        "result": "pass",
+        "exit_code": 0
+      }
+    ],
+    "verified_at": "2026-12-05T21:19:56Z"
+  },
+  "authority": {
+    "admission_effect": "none",
+    "authority_ref": null
+  },
+  "correction": null,
+  "receipt_sha256": "sha256:0fc3c13a1f2018618b8b33ddb6edb8dc03dcb50c67c8e8c33445740732e7aa3f"
+}
