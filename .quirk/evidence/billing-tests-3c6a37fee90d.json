@@ -1,0 +1,87 @@
+{
+  "schema_version": "evidence-receipt.v1",
+  "receipt_id": "qreceipt.billing-tests.3c6a37fee90d",
+  "repository": "Quirk-Systems/project-scaffold",
+  "status": "verified",
+  "subject": {
+    "base_commit": "220168132d80271367ef205754fdb6b246ff6d56",
+    "commit": "3c6a37fee90d4d953e2b33785404b140a91f21a5",
+    "changed_paths": [
+      ".quirk/evidence/billing-tests-bd966468f82e.json",
+      "src/lib/billing/checkout.test.ts",
+      "src/lib/billing/portal.test.ts",
+      "src/lib/billing/webhooks.test.ts"
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "qclaim.billing-tests.3c6a37fee90d",
+      "claim_type": "test",
+      "authority_effect": "none",
+      "statement": "The scaffold adds unit tests for src/lib/billing, previously the lowest-covered module at 4 percent statements, raising it to 98.66 percent with webhooks.ts at 100 percent. The tests pin behaviours whose failure modes are billing defects: the webhook handler re-fetches from Stripe rather than applying an out-of-order event snapshot; a canceled subscription is deleted rather than upserted; current_period_end is read from both the basil item-level and pre-basil subscription-level shapes; invoice.payment_failed resolves its subscription from the basil parent field and both legacy top-level shapes, and records the real incomplete status rather than a hardcoded past_due; checkout refuses a second session for an already-subscribed user, reuses an in-flight open session only when mode and price match, buckets its idempotency key by ten-minute window, and has the loser of a customer-insert race delete its orphaned Stripe customer and defer to the winner even when that delete fails; the billing portal refuses to open for a user with no billing customer. Following review, the recorder also captures the onConflictDoUpdate payload so the update path that persists for an existing subscription row is asserted, and the open-session reuse test asserts the list query so dropping the customer filter, the open-status filter or the line-item expansion cannot pass. Both additions were mutation-checked: hardcoding past_due in the conflict-update set fails two tests, and dropping the customer filter fails one, where previously neither failed any. No source file under src/lib/billing is modified: these are test additions only. The status filter selecting already-subscribed users lives in SQL and is explicitly not covered, since a mocked findFirst cannot exercise it. This receipt binds only the listed changed paths at the subject commit. It grants no merge, admission, runtime, or fleet-rollout authority and establishes no owner review.",
+      "evidence_paths": [
+        ".quirk/evidence/billing-tests-bd966468f82e.json",
+        "src/lib/billing/checkout.test.ts",
+        "src/lib/billing/portal.test.ts",
+        "src/lib/billing/webhooks.test.ts"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".quirk/evidence/billing-tests-bd966468f82e.json",
+      "state": "present",
+      "git_blob": "7ff923abae7a66e29dec9d47d3168ff8d54a1224",
+      "sha256": "sha256:c9a8996ab7f571e535a5b04166a3ef853bc8881b85fc5188b8f8663fd9b81f86"
+    },
+    {
+      "path": "src/lib/billing/checkout.test.ts",
+      "state": "present",
+      "git_blob": "88bd9b073d8f9e3b798421d98b94f2cad3212a8b",
+      "sha256": "sha256:0e3f3d2709c57e1b94734f3271d1f32912cc6ef20b781ffc3d8a8dcc8e5cdd0f"
+    },
+    {
+      "path": "src/lib/billing/portal.test.ts",
+      "state": "present",
+      "git_blob": "74d05798ca4c118d96a8f408976280325e6af4d0",
+      "sha256": "sha256:5a135eaf46dd1b156fd7ed571d3d194ff4c2514326d562c6d2cd377a0e41550e"
+    },
+    {
+      "path": "src/lib/billing/webhooks.test.ts",
+      "state": "present",
+      "git_blob": "0c5f7540b84bde73119c1ccc87cbe01934b0ce0d",
+      "sha256": "sha256:7fdaf8fd03de9670cda3fabdd631ce22ef4c170eda05b9ceffde13376b95f833"
+    }
+  ],
+  "verification": {
+    "commands": [
+      {
+        "command": "bun install --frozen-lockfile",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun run validate",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun run test:coverage",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun audit --prod",
+        "result": "pass",
+        "exit_code": 0
+      }
+    ],
+    "verified_at": "2026-12-06T11:30:30Z"
+  },
+  "authority": {
+    "admission_effect": "none",
+    "authority_ref": null
+  },
+  "correction": null,
+  "receipt_sha256": "sha256:879a5e58b2193062c67cce4af34eb2bcc1457a21b5f2e65fe3a018c1b85744d0"
+}

@@ -1,0 +1,82 @@
+{
+  "schema_version": "evidence-receipt.v1",
+  "receipt_id": "qreceipt.billing-merge.ceea32a52370",
+  "repository": "Quirk-Systems/project-scaffold",
+  "status": "verified",
+  "subject": {
+    "base_commit": "050bca48f0e79d87454bab0581119bbd7ef0c9d6",
+    "commit": "ceea32a5237087c3dfb565141f5d02d8701c2bdf",
+    "changed_paths": [
+      ".quirk/evidence/billing-tests-3c6a37fee90d.json",
+      ".quirk/evidence/billing-tests-bd966468f82e.json",
+      ".quirk/evidence/source-map-js-patch-fc0dbf65715a.json",
+      "src/lib/billing/checkout.test.ts",
+      "src/lib/billing/webhooks.test.ts"
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "qclaim.billing-merge.ceea32a52370",
+      "claim_type": "test",
+      "authority_effect": "none",
+      "statement": "The merge retains the main billing test suites and asserts the open checkout session query and subscription conflict-update status and period end. The billing tests and repository validation pass. This receipt grants no authority.",
+      "evidence_paths": [
+        "src/lib/billing/checkout.test.ts",
+        "src/lib/billing/webhooks.test.ts"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".quirk/evidence/billing-tests-3c6a37fee90d.json",
+      "state": "present",
+      "git_blob": "7213ee9f6e9067b8db6b2dcbbccee62777857cdd",
+      "sha256": "sha256:3972874156f589bccb6d40b078b7030460eef353e11acc53a92cbf283ae56fca"
+    },
+    {
+      "path": ".quirk/evidence/billing-tests-bd966468f82e.json",
+      "state": "present",
+      "git_blob": "7ff923abae7a66e29dec9d47d3168ff8d54a1224",
+      "sha256": "sha256:c9a8996ab7f571e535a5b04166a3ef853bc8881b85fc5188b8f8663fd9b81f86"
+    },
+    {
+      "path": ".quirk/evidence/source-map-js-patch-fc0dbf65715a.json",
+      "state": "present",
+      "git_blob": "6a05c5aa1429a6b113906820d5808ead1e28f7f0",
+      "sha256": "sha256:18042af65208eca93d47d1e58656d689486c5ceda72879e7adaa33369b675a60"
+    },
+    {
+      "path": "src/lib/billing/checkout.test.ts",
+      "state": "present",
+      "git_blob": "0b7e98a74145dd54ee9123d7a57f0ae3eafa2982",
+      "sha256": "sha256:0a76af304feaa2e70f6b228346f0d83905dc2182a467d4e6b3bec0eb3de8bba6"
+    },
+    {
+      "path": "src/lib/billing/webhooks.test.ts",
+      "state": "present",
+      "git_blob": "c9697cc4c07ea7dcf018d976f9bfddd34ae37c82",
+      "sha256": "sha256:482e175cacab81b49a8f19e4fd137f5b679b4d9efea5469fb19e791be48c1c39"
+    }
+  ],
+  "verification": {
+    "commands": [
+      {
+        "command": "bun run test:run src/lib/billing",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun run validate",
+        "result": "pass",
+        "exit_code": 0
+      }
+    ],
+    "verified_at": "2026-12-06T12:02:50Z"
+  },
+  "authority": {
+    "admission_effect": "none",
+    "authority_ref": null
+  },
+  "correction": null,
+  "receipt_sha256": "sha256:6d93c33d262988e77cf9f91acadebc2d07f174e199cd48d3bae05f32bf796540"
+}

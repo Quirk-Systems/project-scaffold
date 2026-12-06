@@ -145,6 +145,12 @@ describe("createCheckoutSession", () => {
 
     const result = await createCheckoutSession(input);
 
+    expect(m.sessionsList).toHaveBeenCalledWith({
+      customer: "cus_1",
+      status: "open",
+      limit: 10,
+      expand: ["data.line_items"],
+    });
     expect(result).toEqual({ url: "https://checkout.test/open" });
     expect(m.sessionsCreate).not.toHaveBeenCalled();
   });

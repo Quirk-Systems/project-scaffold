@@ -86,7 +86,10 @@ describe("handleStripeEvent", () => {
     );
     expect(db.onConflictDoUpdate).toHaveBeenCalledWith(
       expect.objectContaining({
-        set: expect.objectContaining({ status: "active" }),
+        set: expect.objectContaining({
+          status: "active",
+          currentPeriodEnd: new Date(1_800_000_000 * 1000),
+        }),
       }),
     );
   });
@@ -167,6 +170,11 @@ describe("handleStripeEvent", () => {
     expect(db.values).toHaveBeenCalledWith(
       expect.objectContaining({ status: "incomplete" }),
     );
+    expect(db.onConflictDoUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        set: expect.objectContaining({ status: "incomplete" }),
+      }),
+    );
   });
 
   it("ignores a failed invoice that has no subscription", async () => {
@@ -229,6 +237,13 @@ describe("handleStripeEvent", () => {
         currentPeriodEnd: new Date(1_700_000_000 * 1000),
       }),
     );
+    expect(legacy.onConflictDoUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        set: expect.objectContaining({
+          currentPeriodEnd: new Date(1_700_000_000 * 1000),
+        }),
+      }),
+    );
 
     const none = fakeDb();
     retrieve.mockResolvedValue(
@@ -267,6 +282,11 @@ describe("handleStripeEvent", () => {
 
     expect(db.values).toHaveBeenCalledWith(
       expect.objectContaining({ status: "active" }),
+    );
+    expect(db.onConflictDoUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        set: expect.objectContaining({ status: "active" }),
+      }),
     );
   });
 });
