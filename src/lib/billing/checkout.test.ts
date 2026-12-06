@@ -98,6 +98,17 @@ describe("createCheckoutSession", () => {
 
     expect(result.url).toBe("https://checkout.test/in-flight");
     expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
+    // The mock matches on line_items regardless of the request, so without
+    // asserting the query itself this test would still pass if the customer
+    // filter, the open-status filter, or the line-item expansion were dropped
+    // — which would mean reusing another customer's session, or reusing a
+    // completed one, and in the expansion's case silently never matching.
+    expect(stripe.checkout.sessions.list).toHaveBeenCalledWith({
+      customer: "cus_stripe",
+      status: "open",
+      limit: 10,
+      expand: ["data.line_items"],
+    });
   });
 
   it.each([

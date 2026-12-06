@@ -18,6 +18,7 @@ type Recorder = {
   database: typeof realDb;
   deletes: number;
   upserts: Record<string, unknown>[];
+  updates: Record<string, unknown>[];
 };
 
 /**
@@ -26,7 +27,15 @@ type Recorder = {
  * what the handler decided to persist.
  */
 function recordingDb(customerRow: unknown = { id: "cus_row", userId: "u_1" }) {
-  const state = { deletes: 0, upserts: [] as Record<string, unknown>[] };
+  const state = {
+    deletes: 0,
+    upserts: [] as Record<string, unknown>[],
+    // The conflict-update payload is what actually persists when the
+    // subscription row already exists — the common case. Recording only the
+    // insert `values` would leave that path unasserted, so a hardcoded status
+    // or a dropped field in `set` would pass every test below.
+    updates: [] as Record<string, unknown>[],
+  };
   const database = {
     query: { customers: { findFirst: async () => customerRow } },
     delete: () => ({
@@ -37,13 +46,23 @@ function recordingDb(customerRow: unknown = { id: "cus_row", userId: "u_1" }) {
     insert: () => ({
       values: (values: Record<string, unknown>) => {
         state.upserts.push(values);
-        return { onConflictDoUpdate: async () => undefined };
+        return {
+          onConflictDoUpdate: async (config: {
+            set: Record<string, unknown>;
+          }) => {
+            state.updates.push(config.set);
+          },
+        };
       },
     }),
   };
   return { database, state } as unknown as {
     database: Recorder["database"];
-    state: { deletes: number; upserts: Record<string, unknown>[] };
+    state: {
+      deletes: number;
+      upserts: Record<string, unknown>[];
+      updates: Record<string, unknown>[];
+    };
   };
 }
 
@@ -88,6 +107,9 @@ describe("handleStripeEvent", () => {
     expect(retrieve).toHaveBeenCalledWith("sub_1");
     expect(state.upserts).toHaveLength(1);
     expect(state.upserts[0].status).toBe("active");
+    // An existing row is updated through `set`, so the stale snapshot must not
+    // reach that payload either.
+    expect(state.updates[0].status).toBe("active");
   });
 
   it("deletes rather than upserts when Stripe reports the subscription canceled", async () => {
@@ -142,6 +164,14 @@ describe("handleStripeEvent", () => {
     expect(state.upserts[1].currentPeriodEnd).toEqual(
       new Date(1_800_000_000 * 1000),
     );
+    // Both shapes must also reach the update payload, or renewals would stop
+    // extending the period on rows that already exist.
+    expect(state.updates[0].currentPeriodEnd).toEqual(
+      new Date(1_900_000_000 * 1000),
+    );
+    expect(state.updates[1].currentPeriodEnd).toEqual(
+      new Date(1_800_000_000 * 1000),
+    );
   });
 
   it.each([
@@ -183,6 +213,7 @@ describe("handleStripeEvent", () => {
     );
 
     expect(state.upserts[0].status).toBe("incomplete");
+    expect(state.updates[0].status).toBe("incomplete");
   });
 
   it("does nothing when invoice.payment_failed carries no subscription", async () => {
