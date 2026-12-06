@@ -1,0 +1,92 @@
+{
+  "schema_version": "evidence-receipt.v1",
+  "receipt_id": "qreceipt.billing-test-coverage.93d4a47ed2ab",
+  "repository": "Quirk-Systems/project-scaffold",
+  "status": "verified",
+  "subject": {
+    "base_commit": "220168132d80271367ef205754fdb6b246ff6d56",
+    "commit": "93d4a47ed2abcb2d18aadf3ba120b358f59b0117",
+    "changed_paths": [
+      "src/lib/billing/checkout.test.ts",
+      "src/lib/billing/client.test.ts",
+      "src/lib/billing/portal.test.ts",
+      "src/lib/billing/webhooks.test.ts"
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "qclaim.billing-test-coverage.93d4a47ed2ab",
+      "claim_type": "test",
+      "authority_effect": "none",
+      "statement": "Adds Vitest unit tests for every module in src/lib/billing (client, checkout, portal, webhooks), with Stripe and @/lib/db mocked. Coverage of src/lib/billing goes from 4% to 100% statements (75/75), branches (49/49), functions (10/10) and lines (74/74), measured with vitest run --coverage limited to src/lib/billing. No source file changed. The full unit suite (303 tests), eslint, prettier --check and tsc --noEmit pass locally; bun run build and e2e were not run locally. Owner review is not established.",
+      "evidence_paths": [
+        "src/lib/billing/checkout.test.ts",
+        "src/lib/billing/client.test.ts",
+        "src/lib/billing/portal.test.ts",
+        "src/lib/billing/webhooks.test.ts"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "src/lib/billing/checkout.test.ts",
+      "state": "present",
+      "git_blob": "cf6751fe6520d5a066b67803d29d5be577687ad2",
+      "sha256": "sha256:acc5b5f271725a5da33de16d70ba22234b280615974d22c45a40c995e884a4dc"
+    },
+    {
+      "path": "src/lib/billing/client.test.ts",
+      "state": "present",
+      "git_blob": "cfc4f610b62bdd490273e269960b622e5def3aca",
+      "sha256": "sha256:5210b1f6ddc902e16c12f081e619b37516d8756325bee11e124af3ded3b3108d"
+    },
+    {
+      "path": "src/lib/billing/portal.test.ts",
+      "state": "present",
+      "git_blob": "cc7fc20a35bbe5df72a92e385c98ab9becd07298",
+      "sha256": "sha256:3088b6770aa08a71b5da3b0d19d8a81903d22157555c72e549076d4c17ea43a6"
+    },
+    {
+      "path": "src/lib/billing/webhooks.test.ts",
+      "state": "present",
+      "git_blob": "2cd7d6cfc53d3a8e3feeebdfca334df82f2010e1",
+      "sha256": "sha256:7fd4242e2996c249143132698b47d0c9e4df44348b2df5c693fafd399a8d14e6"
+    }
+  ],
+  "verification": {
+    "commands": [
+      {
+        "command": "bunx vitest run --coverage --coverage.include='src/lib/billing/**' src/lib/billing",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bunx vitest run",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bunx eslint src/lib/billing",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bunx prettier --check src/lib/billing",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bunx tsc --noEmit",
+        "result": "pass",
+        "exit_code": 0
+      }
+    ],
+    "verified_at": "2026-12-06T11:20:40Z"
+  },
+  "authority": {
+    "admission_effect": "none",
+    "authority_ref": null
+  },
+  "correction": null,
+  "receipt_sha256": "sha256:2ad127b0bb9f972c0b1a3b1b47635134bce1a5ce988befe1e11ed1087bbe95c4"
+}
