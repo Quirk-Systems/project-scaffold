@@ -112,14 +112,17 @@ approve.addEventListener("click", async () => {
     verified.textContent = "✓ VERIFIED / NO EFFECT";
     result.hidden = false;
     status.textContent = `${choice === "OTHER" ? "Dissent" : `Direction ${choice}`} recorded, verified, and unapplied.`;
-    result.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  } catch {
+    result.scrollIntoView({ behavior: "auto", block: "nearest" });
+  } catch (error) {
     if (approvedRevision !== revision) return;
     latestReceipt = null;
     result.hidden = false;
     proof.textContent = "";
     digest.textContent = "";
-    verified.textContent = "REJECTED / VERIFIER ERROR";
+    verified.textContent =
+      error instanceof TypeError && error.message.startsWith("Feedback must")
+        ? error.message
+        : "REJECTED / VERIFIER ERROR";
     copyStatus.textContent =
       "No approved proof was created; no effects occurred.";
   } finally {
@@ -130,11 +133,15 @@ approve.addEventListener("click", async () => {
 
 copy.addEventListener("click", async () => {
   if (latestReceipt === null) return;
+  const copiedReceipt = latestReceipt;
+  const copiedRevision = revision;
   try {
-    await navigator.clipboard.writeText(JSON.stringify(latestReceipt, null, 2));
+    await navigator.clipboard.writeText(JSON.stringify(copiedReceipt, null, 2));
+    if (copiedRevision !== revision || copiedReceipt !== latestReceipt) return;
     copyStatus.textContent =
       "Copied locally. Pasting the receipt does not grant execution authority.";
   } catch {
+    if (copiedRevision !== revision || copiedReceipt !== latestReceipt) return;
     copyStatus.textContent =
       "Clipboard unavailable. Select the receipt text above to copy it.";
   }

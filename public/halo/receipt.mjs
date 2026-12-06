@@ -88,10 +88,13 @@ export async function makeReceipt(input) {
   const { choice, take, feedback } = input;
   if (!CHOICES.includes(choice)) throw new TypeError('Invalid choice');
   if (!TAKE_OPTIONS.includes(take)) throw new TypeError('Invalid Human Take');
-  if (typeof feedback !== 'string' || [...feedback].length > 160 || /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(feedback)) {
+  if (typeof feedback !== 'string' || /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(feedback)) {
     throw new TypeError('Feedback must be a short plain-text string');
   }
   const finalFeedback = feedback.trim().normalize('NFC');
+  if ([...finalFeedback].length > 160) {
+    throw new TypeError('Feedback must be at most 160 Unicode code points after trimming and normalization');
+  }
   const body = {
     schema: 'quirk.halo.receipt.v1',
     trial_id: FIXTURE.id,
