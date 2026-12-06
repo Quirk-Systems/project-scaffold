@@ -96,6 +96,12 @@ describe("createCheckoutSession", () => {
 
     const result = await createCheckoutSession(input);
 
+    expect(stripe.checkout.sessions.list).toHaveBeenCalledWith({
+      customer: "cus_stripe",
+      status: "open",
+      limit: 10,
+      expand: ["data.line_items"],
+    });
     expect(result.url).toBe("https://checkout.test/in-flight");
     expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
     // The mock matches on line_items regardless of the request, so without
