@@ -1,5 +1,7 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PgDialect } from "drizzle-orm/pg-core";
+import type { SQL } from "drizzle-orm";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
   subFindFirst: vi.fn(),
@@ -53,6 +55,27 @@ describe("createCheckoutSession", () => {
     m.sessionsCreate.mockResolvedValue({ url: "https://checkout.test/new" });
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("looks up live subscriptions by user, blocking every non-terminal status but incomplete", async () => {
+    await createCheckoutSession(input);
+
+    const { where } = m.subFindFirst.mock.calls[0][0] as { where: SQL };
+    const query = new PgDialect().sqlToQuery(where);
+    expect(query.sql).toContain('"user_id" = $1');
+    expect(query.sql).toContain('"status" in');
+    expect(query.params).toEqual([
+      "user-1",
+      "active",
+      "trialing",
+      "past_due",
+      "unpaid",
+      "paused",
+    ]);
+  });
+
   it("refuses a user who already holds a live subscription", async () => {
     m.subFindFirst.mockResolvedValue({ id: "sub-row", status: "active" });
 
@@ -79,6 +102,25 @@ describe("createCheckoutSession", () => {
       client_reference_id: "user-1",
     });
     expect(options.idempotencyKey).toMatch(/^checkout:user-1:price_pro:\d+$/);
+  });
+
+  it("buckets the idempotency key into 10-minute windows", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(600_000 * 42));
+    await createCheckoutSession(input);
+    vi.setSystemTime(new Date(600_000 * 42 + 599_999));
+    await createCheckoutSession(input);
+    vi.setSystemTime(new Date(600_000 * 43));
+    await createCheckoutSession(input);
+
+    const keys = m.sessionsCreate.mock.calls.map(
+      ([, options]) => (options as { idempotencyKey: string }).idempotencyKey,
+    );
+    expect(keys).toEqual([
+      "checkout:user-1:price_pro:42",
+      "checkout:user-1:price_pro:42",
+      "checkout:user-1:price_pro:43",
+    ]);
   });
 
   it("reuses an open subscription session for the same price", async () => {

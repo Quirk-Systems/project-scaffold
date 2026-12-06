@@ -2,9 +2,14 @@
 import type Stripe from "stripe";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { retrieve } = vi.hoisted(() => ({ retrieve: vi.fn() }));
+const { retrieve, sharedWhere } = vi.hoisted(() => ({
+  retrieve: vi.fn(),
+  sharedWhere: vi.fn(),
+}));
 
-vi.mock("@/lib/db", () => ({ db: {} }));
+vi.mock("@/lib/db", () => ({
+  db: { delete: () => ({ where: sharedWhere }) },
+}));
 vi.mock("./client", () => ({
   getStripe: () => ({ subscriptions: { retrieve } }),
 }));
@@ -238,8 +243,30 @@ describe("handleStripeEvent", () => {
     );
   });
 
-  it("defaults to the shared database client", async () => {
-    await handleStripeEvent(event("charge.refunded", {}));
-    expect(warn).toHaveBeenCalled();
+  it("writes through the shared database client when none is passed", async () => {
+    sharedWhere.mockResolvedValue(undefined);
+
+    await handleStripeEvent(
+      event("customer.subscription.deleted", { id: "sub_1" }),
+    );
+
+    expect(sharedWhere).toHaveBeenCalledTimes(1);
+  });
+
+  it("trusts Stripe's current state over a stale event snapshot", async () => {
+    const db = fakeDb();
+    retrieve.mockResolvedValue(subscription({ status: "active" }));
+
+    await handleStripeEvent(
+      event("customer.subscription.updated", {
+        id: "sub_1",
+        status: "past_due",
+      }),
+      db.database,
+    );
+
+    expect(db.values).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "active" }),
+    );
   });
 });
