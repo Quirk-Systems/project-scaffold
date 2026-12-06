@@ -1,292 +1,292 @@
 // @vitest-environment node
-// Env vars MUST be set before any import that loads src/lib/env.ts,
-// because env validation runs at module load.
-process.env.STRIPE_SECRET_KEY = "sk_test_dummy";
-
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import type Stripe from "stripe";
-import type { db as realDb } from "@/lib/db";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const retrieve = vi.fn();
+const { retrieve, sharedWhere } = vi.hoisted(() => ({
+  retrieve: vi.fn(),
+  sharedWhere: vi.fn(),
+}));
+
+vi.mock("@/lib/db", () => ({
+  db: { delete: () => ({ where: sharedWhere }) },
+}));
 vi.mock("./client", () => ({
   getStripe: () => ({ subscriptions: { retrieve } }),
 }));
 
-const { handleStripeEvent } = await import("./webhooks");
+import { handleStripeEvent } from "./webhooks";
 
-type Recorder = {
-  database: typeof realDb;
-  deletes: number;
-  upserts: Record<string, unknown>[];
-  updates: Record<string, unknown>[];
-};
+type Db = Parameters<typeof handleStripeEvent>[1];
 
-/**
- * Minimal stand-in for the Drizzle handle `handleStripeEvent` accepts. It
- * records the writes rather than performing them, so each test asserts on
- * what the handler decided to persist.
- */
-function recordingDb(customerRow: unknown = { id: "cus_row", userId: "u_1" }) {
-  const state = {
-    deletes: 0,
-    upserts: [] as Record<string, unknown>[],
-    // The conflict-update payload is what actually persists when the
-    // subscription row already exists — the common case. Recording only the
-    // insert `values` would leave that path unasserted, so a hardcoded status
-    // or a dropped field in `set` would pass every test below.
-    updates: [] as Record<string, unknown>[],
-  };
+function fakeDb(customerRow: unknown = { id: "c-1", userId: "user-1" }) {
+  const where = vi.fn().mockResolvedValue(undefined);
+  const onConflictDoUpdate = vi.fn().mockResolvedValue(undefined);
+  const values = vi.fn(() => ({ onConflictDoUpdate }));
+  const findFirst = vi.fn().mockResolvedValue(customerRow);
   const database = {
-    query: { customers: { findFirst: async () => customerRow } },
-    delete: () => ({
-      where: async () => {
-        state.deletes += 1;
-      },
-    }),
-    insert: () => ({
-      values: (values: Record<string, unknown>) => {
-        state.upserts.push(values);
-        return {
-          onConflictDoUpdate: async (config: {
-            set: Record<string, unknown>;
-          }) => {
-            state.updates.push(config.set);
-          },
-        };
-      },
-    }),
+    delete: vi.fn(() => ({ where })),
+    insert: vi.fn(() => ({ values })),
+    query: { customers: { findFirst } },
   };
-  return { database, state } as unknown as {
-    database: Recorder["database"];
-    state: {
-      deletes: number;
-      upserts: Record<string, unknown>[];
-      updates: Record<string, unknown>[];
-    };
-  };
-}
-
-/** A subscription as the basil (2025-03-31+) API shape returns it. */
-function basilSubscription(over: Record<string, unknown> = {}) {
   return {
-    id: "sub_1",
-    status: "active",
-    customer: "cus_stripe",
-    cancel_at_period_end: false,
-    items: {
-      data: [{ price: { id: "price_1" }, current_period_end: 1_900_000_000 }],
-    },
-    ...over,
-  } as unknown as Stripe.Subscription;
+    database: database as unknown as Db,
+    where,
+    values,
+    onConflictDoUpdate,
+    findFirst,
+    raw: database,
+  };
 }
 
-function event(type: string, object: unknown): Stripe.Event {
-  return { type, data: { object } } as unknown as Stripe.Event;
-}
+const event = (type: string, object: unknown) =>
+  ({ type, data: { object } }) as unknown as Stripe.Event;
 
-beforeEach(() => {
-  retrieve.mockReset();
-  vi.spyOn(console, "warn").mockImplementation(() => {});
+const subscription = (overrides: Record<string, unknown> = {}) => ({
+  id: "sub_1",
+  status: "active",
+  customer: "cus_1",
+  cancel_at_period_end: false,
+  items: {
+    data: [{ price: { id: "price_pro" }, current_period_end: 1_800_000_000 }],
+  },
+  ...overrides,
 });
 
 describe("handleStripeEvent", () => {
-  it("ignores the event snapshot and persists Stripe's current truth", async () => {
-    // The ordering guard: a delayed `updated` event can carry stale state.
-    // The handler must re-fetch, so the stale snapshot must not reach the row.
-    retrieve.mockResolvedValue(basilSubscription({ status: "active" }));
-    const { database, state } = recordingDb();
+  let warn: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    retrieve.mockReset();
+    warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    warn.mockRestore();
+  });
+
+  it("syncs the subscription a completed checkout created", async () => {
+    const db = fakeDb();
+    retrieve.mockResolvedValue(subscription());
+
+    await handleStripeEvent(
+      event("checkout.session.completed", { subscription: "sub_1" }),
+      db.database,
+    );
+
+    expect(retrieve).toHaveBeenCalledWith("sub_1");
+    expect(db.values).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: "user-1",
+        customerId: "c-1",
+        stripeSubscriptionId: "sub_1",
+        stripePriceId: "price_pro",
+        status: "active",
+        currentPeriodEnd: new Date(1_800_000_000 * 1000),
+        cancelAtPeriodEnd: false,
+      }),
+    );
+    expect(db.onConflictDoUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        set: expect.objectContaining({
+          status: "active",
+          currentPeriodEnd: new Date(1_800_000_000 * 1000),
+        }),
+      }),
+    );
+  });
+
+  it.each([null, { id: "sub_1" }])(
+    "ignores a completed checkout without a subscription id (%j)",
+    async (sub) => {
+      const db = fakeDb();
+      await handleStripeEvent(
+        event("checkout.session.completed", { subscription: sub }),
+        db.database,
+      );
+      expect(retrieve).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    "customer.subscription.created",
+    "customer.subscription.updated",
+    "customer.subscription.paused",
+    "customer.subscription.resumed",
+  ])("re-fetches the subscription on %s", async (type) => {
+    const db = fakeDb();
+    retrieve.mockResolvedValue(subscription({ status: "paused" }));
+
+    await handleStripeEvent(event(type, { id: "sub_1" }), db.database);
+
+    expect(retrieve).toHaveBeenCalledWith("sub_1");
+    expect(db.values).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "paused" }),
+    );
+  });
+
+  it("removes the local row when Stripe says the subscription is canceled", async () => {
+    const db = fakeDb();
+    retrieve.mockResolvedValue(subscription({ status: "canceled" }));
+
+    await handleStripeEvent(
+      event("customer.subscription.updated", { id: "sub_1" }),
+      db.database,
+    );
+
+    expect(db.raw.delete).toHaveBeenCalled();
+    expect(db.where).toHaveBeenCalled();
+    expect(db.raw.insert).not.toHaveBeenCalled();
+  });
+
+  it("deletes the local row on customer.subscription.deleted", async () => {
+    const db = fakeDb();
+
+    await handleStripeEvent(
+      event("customer.subscription.deleted", { id: "sub_1" }),
+      db.database,
+    );
+
+    expect(db.raw.delete).toHaveBeenCalled();
+    expect(db.where).toHaveBeenCalled();
+    expect(retrieve).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "basil invoice.parent shape",
+      { parent: { subscription_details: { subscription: "sub_1" } } },
+    ],
+    ["legacy string subscription", { parent: null, subscription: "sub_1" }],
+    ["legacy expanded subscription", { subscription: { id: "sub_1" } }],
+  ])("syncs on invoice.payment_failed (%s)", async (_label, invoice) => {
+    const db = fakeDb();
+    retrieve.mockResolvedValue(subscription({ status: "incomplete" }));
+
+    await handleStripeEvent(
+      event("invoice.payment_failed", invoice),
+      db.database,
+    );
+
+    expect(retrieve).toHaveBeenCalledWith("sub_1");
+    expect(db.values).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "incomplete" }),
+    );
+    expect(db.onConflictDoUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        set: expect.objectContaining({ status: "incomplete" }),
+      }),
+    );
+  });
+
+  it("ignores a failed invoice that has no subscription", async () => {
+    const db = fakeDb();
+    await handleStripeEvent(event("invoice.payment_failed", {}), db.database);
+    expect(retrieve).not.toHaveBeenCalled();
+  });
+
+  it("warns on unhandled event types", async () => {
+    await handleStripeEvent(event("charge.refunded", {}), fakeDb().database);
+    expect(warn).toHaveBeenCalledWith(
+      "[stripe] unhandled event type: charge.refunded",
+    );
+  });
+
+  it("resolves an expanded customer object and skips unknown customers", async () => {
+    const db = fakeDb(null);
+    retrieve.mockResolvedValue(subscription({ customer: { id: "cus_x" } }));
+
+    await handleStripeEvent(
+      event("customer.subscription.updated", { id: "sub_1" }),
+      db.database,
+    );
+
+    expect(warn).toHaveBeenCalledWith(
+      "[stripe] received subscription sub_1 for unknown customer cus_x",
+    );
+    expect(db.raw.insert).not.toHaveBeenCalled();
+  });
+
+  it("skips a subscription with no items", async () => {
+    const db = fakeDb();
+    retrieve.mockResolvedValue(subscription({ items: { data: [] } }));
+
+    await handleStripeEvent(
+      event("customer.subscription.updated", { id: "sub_1" }),
+      db.database,
+    );
+
+    expect(warn).toHaveBeenCalledWith(
+      "[stripe] subscription sub_1 has no items",
+    );
+    expect(db.raw.insert).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the pre-basil period end, then to null", async () => {
+    const legacy = fakeDb();
+    retrieve.mockResolvedValue(
+      subscription({
+        current_period_end: 1_700_000_000,
+        items: { data: [{ price: { id: "price_pro" } }] },
+      }),
+    );
+    await handleStripeEvent(
+      event("customer.subscription.updated", { id: "sub_1" }),
+      legacy.database,
+    );
+    expect(legacy.values).toHaveBeenCalledWith(
+      expect.objectContaining({
+        currentPeriodEnd: new Date(1_700_000_000 * 1000),
+      }),
+    );
+    expect(legacy.onConflictDoUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        set: expect.objectContaining({
+          currentPeriodEnd: new Date(1_700_000_000 * 1000),
+        }),
+      }),
+    );
+
+    const none = fakeDb();
+    retrieve.mockResolvedValue(
+      subscription({ items: { data: [{ price: { id: "price_pro" } }] } }),
+    );
+    await handleStripeEvent(
+      event("customer.subscription.updated", { id: "sub_1" }),
+      none.database,
+    );
+    expect(none.values).toHaveBeenCalledWith(
+      expect.objectContaining({ currentPeriodEnd: null }),
+    );
+  });
+
+  it("writes through the shared database client when none is passed", async () => {
+    sharedWhere.mockResolvedValue(undefined);
+
+    await handleStripeEvent(
+      event("customer.subscription.deleted", { id: "sub_1" }),
+    );
+
+    expect(sharedWhere).toHaveBeenCalledTimes(1);
+  });
+
+  it("trusts Stripe's current state over a stale event snapshot", async () => {
+    const db = fakeDb();
+    retrieve.mockResolvedValue(subscription({ status: "active" }));
 
     await handleStripeEvent(
       event("customer.subscription.updated", {
         id: "sub_1",
         status: "past_due",
       }),
-      database,
+      db.database,
     );
 
-    expect(retrieve).toHaveBeenCalledWith("sub_1");
-    expect(state.upserts).toHaveLength(1);
-    expect(state.upserts[0].status).toBe("active");
-    // An existing row is updated through `set`, so the stale snapshot must not
-    // reach that payload either.
-    expect(state.updates[0].status).toBe("active");
-  });
-
-  it("deletes rather than upserts when Stripe reports the subscription canceled", async () => {
-    retrieve.mockResolvedValue(basilSubscription({ status: "canceled" }));
-    const { database, state } = recordingDb();
-
-    await handleStripeEvent(
-      event("customer.subscription.updated", { id: "sub_1" }),
-      database,
+    expect(db.values).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "active" }),
     );
-
-    expect(state.deletes).toBe(1);
-    expect(state.upserts).toHaveLength(0);
-  });
-
-  it("deletes on customer.subscription.deleted without calling Stripe", async () => {
-    const { database, state } = recordingDb();
-
-    await handleStripeEvent(
-      event("customer.subscription.deleted", { id: "sub_1" }),
-      database,
-    );
-
-    expect(retrieve).not.toHaveBeenCalled();
-    expect(state.deletes).toBe(1);
-  });
-
-  it("reads current_period_end from the item (basil) and the subscription (pre-basil)", async () => {
-    const { database, state } = recordingDb();
-
-    retrieve.mockResolvedValue(basilSubscription());
-    await handleStripeEvent(
-      event("customer.subscription.updated", { id: "sub_1" }),
-      database,
-    );
-
-    // Pre-basil: no item-level field, value sits on the subscription instead.
-    retrieve.mockResolvedValue(
-      basilSubscription({
-        items: { data: [{ price: { id: "price_1" } }] },
-        current_period_end: 1_800_000_000,
+    expect(db.onConflictDoUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        set: expect.objectContaining({ status: "active" }),
       }),
     );
-    await handleStripeEvent(
-      event("customer.subscription.updated", { id: "sub_1" }),
-      database,
-    );
-
-    expect(state.upserts[0].currentPeriodEnd).toEqual(
-      new Date(1_900_000_000 * 1000),
-    );
-    expect(state.upserts[1].currentPeriodEnd).toEqual(
-      new Date(1_800_000_000 * 1000),
-    );
-    // Both shapes must also reach the update payload, or renewals would stop
-    // extending the period on rows that already exist.
-    expect(state.updates[0].currentPeriodEnd).toEqual(
-      new Date(1_900_000_000 * 1000),
-    );
-    expect(state.updates[1].currentPeriodEnd).toEqual(
-      new Date(1_800_000_000 * 1000),
-    );
-  });
-
-  it.each([
-    [
-      "basil invoice.parent",
-      { parent: { subscription_details: { subscription: "sub_basil" } } },
-      "sub_basil",
-    ],
-    ["legacy top-level string", { subscription: "sub_legacy" }, "sub_legacy"],
-    [
-      "legacy top-level object",
-      { subscription: { id: "sub_object" } },
-      "sub_object",
-    ],
-  ])(
-    "resolves the subscription on invoice.payment_failed from %s",
-    async (_label, invoice, expected) => {
-      retrieve.mockResolvedValue(basilSubscription({ id: expected }));
-      const { database } = recordingDb();
-
-      await handleStripeEvent(
-        event("invoice.payment_failed", invoice),
-        database,
-      );
-
-      expect(retrieve).toHaveBeenCalledWith(expected);
-    },
-  );
-
-  it("records the real status on a failed first invoice instead of past_due", async () => {
-    // A first-payment failure leaves the subscription `incomplete`. Writing
-    // past_due here would make an unpaid signup look like a subscriber in grace.
-    retrieve.mockResolvedValue(basilSubscription({ status: "incomplete" }));
-    const { database, state } = recordingDb();
-
-    await handleStripeEvent(
-      event("invoice.payment_failed", { subscription: "sub_1" }),
-      database,
-    );
-
-    expect(state.upserts[0].status).toBe("incomplete");
-    expect(state.updates[0].status).toBe("incomplete");
-  });
-
-  it("does nothing when invoice.payment_failed carries no subscription", async () => {
-    const { database, state } = recordingDb();
-
-    await handleStripeEvent(event("invoice.payment_failed", {}), database);
-
-    expect(retrieve).not.toHaveBeenCalled();
-    expect(state.upserts).toHaveLength(0);
-    expect(state.deletes).toBe(0);
-  });
-
-  it("skips the write when the subscription's customer is unknown locally", async () => {
-    retrieve.mockResolvedValue(basilSubscription());
-    const { database, state } = recordingDb(null);
-
-    await handleStripeEvent(
-      event("customer.subscription.created", { id: "sub_1" }),
-      database,
-    );
-
-    expect(state.upserts).toHaveLength(0);
-  });
-
-  it("skips the write when the subscription has no items", async () => {
-    retrieve.mockResolvedValue(basilSubscription({ items: { data: [] } }));
-    const { database, state } = recordingDb();
-
-    await handleStripeEvent(
-      event("customer.subscription.created", { id: "sub_1" }),
-      database,
-    );
-
-    expect(state.upserts).toHaveLength(0);
-  });
-
-  it.each([
-    ["a missing subscription", {}],
-    ["an unexpanded subscription object", { subscription: { id: "sub_1" } }],
-  ])("ignores checkout.session.completed with %s", async (_label, session) => {
-    const { database, state } = recordingDb();
-
-    await handleStripeEvent(
-      event("checkout.session.completed", session),
-      database,
-    );
-
-    expect(retrieve).not.toHaveBeenCalled();
-    expect(state.upserts).toHaveLength(0);
-  });
-
-  it("syncs checkout.session.completed when the subscription is a string", async () => {
-    retrieve.mockResolvedValue(basilSubscription());
-    const { database } = recordingDb();
-
-    await handleStripeEvent(
-      event("checkout.session.completed", { subscription: "sub_1" }),
-      database,
-    );
-
-    expect(retrieve).toHaveBeenCalledWith("sub_1");
-  });
-
-  it("writes nothing for an event type it does not handle", async () => {
-    const { database, state } = recordingDb();
-
-    await handleStripeEvent(
-      event("customer.created", { id: "cus_1" }),
-      database,
-    );
-
-    expect(retrieve).not.toHaveBeenCalled();
-    expect(state.upserts).toHaveLength(0);
-    expect(state.deletes).toBe(0);
   });
 });

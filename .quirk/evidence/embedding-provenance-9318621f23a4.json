@@ -1,0 +1,162 @@
+{
+  "schema_version": "evidence-receipt.v1",
+  "receipt_id": "qreceipt.embedding-provenance.9318621f23a4",
+  "repository": "Quirk-Systems/project-scaffold",
+  "status": "verified",
+  "subject": {
+    "base_commit": "3c0f660475ac41071300a8bd2e2909914cee3903",
+    "commit": "9318621f23a455c5bb9e196ccd6adf7d381e57d6",
+    "changed_paths": [
+      ".claude/rules/quirk-invariants.md",
+      "drizzle/0004_cool_falcon.sql",
+      "drizzle/meta/0004_snapshot.json",
+      "drizzle/meta/_journal.json",
+      "scripts/embed-assets.ts",
+      "src/lib/ai/embeddings.ts",
+      "src/lib/db/embed.test.ts",
+      "src/lib/db/embed.ts",
+      "src/lib/db/schema.ts",
+      "src/lib/db/search.test.ts",
+      "src/lib/db/search.ts",
+      "src/lib/quirk/assets.ts",
+      "src/lib/quirk/embeddings.test.ts",
+      "src/lib/quirk/embeddings.ts"
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "qclaim.embedding-provenance.9318621f23a4",
+      "claim_type": "evidence",
+      "authority_effect": "none",
+      "statement": "Adds quirk_assets.embedding_model so a stored vector carries the embedder that produced it, and makes a cross-embedder comparison unrepresentable rather than silently wrong: embedAssetText() returns the vector and its model together, captureAsset(), mutateAsset() and embedPendingAssets() persist both, normalizeSearchParams() rejects an embedding supplied without a model, and searchAssets() restricts cosine ranking to rows carrying the same model. embedPendingAssets() selects pending rows on embedding_model IS DISTINCT FROM the configured model rather than on embedding IS NULL, so rows written by the offline hash fallback are re-embedded instead of being skipped forever, and its conditional UPDATE rejects a result whose title, raw text or model tag changed while the provider request was in flight. backfillPendingAssets() retries a batch that wrote nothing, backing off 250ms and doubling, resets that counter on progress, and after five consecutive empty batches stops reporting stalled with the pending count instead of claiming completion. Migration 0004 adds the column, marks pre-existing vectors unknown because their embedder cannot be recovered after the fact, and adds a btree index on embedding_model plus an HNSW vector_cosine_ops index. The rule is recorded in .claude/rules/quirk-invariants.md. What these bytes do not establish: no database was reached, so the migration is unapplied and the HNSW index creation, the unknown backfill UPDATE and pgvector operator-class behaviour are unverified against live Postgres; the concurrency guard is asserted by compiling its SQL, not by concurrent execution; no embeddings provider was called, EMBEDDINGS_API_KEY was unset, so only the hash fallback path of embedAssetText() executed and semantic ranking quality is unverified; retrieval relevance, index performance and the effect on existing rows are unmeasured. Checks not run: bun run test:e2e, bun audit, bun run db:migrate, bun run db:embed, and the hosted CI Node matrix 22.22.2, 24.15.0 and 24.19.0 \u2014 validation ran only on this container's toolchain. Next build rewrote tsconfig.json during validate; that churn was restored before the subject tree was measured. Hosted checks, review and merge authority are not established by this receipt.",
+      "evidence_paths": [
+        ".claude/rules/quirk-invariants.md",
+        "drizzle/0004_cool_falcon.sql",
+        "drizzle/meta/0004_snapshot.json",
+        "drizzle/meta/_journal.json",
+        "scripts/embed-assets.ts",
+        "src/lib/ai/embeddings.ts",
+        "src/lib/db/embed.test.ts",
+        "src/lib/db/embed.ts",
+        "src/lib/db/schema.ts",
+        "src/lib/db/search.test.ts",
+        "src/lib/db/search.ts",
+        "src/lib/quirk/assets.ts",
+        "src/lib/quirk/embeddings.test.ts",
+        "src/lib/quirk/embeddings.ts"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".claude/rules/quirk-invariants.md",
+      "state": "present",
+      "git_blob": "335fc468165e2e58582f839c035800e4ef4c68ca",
+      "sha256": "sha256:ec28edea88a88748d0b18730204923422251a1140238604f1ba0cd751a6e7f49"
+    },
+    {
+      "path": "drizzle/0004_cool_falcon.sql",
+      "state": "present",
+      "git_blob": "ae42db44a6ce9794543172dad839110e4670c755",
+      "sha256": "sha256:1bd5c04e6b7e91445372080e586dc646fc5379996fe9751be1400e9981e0d13b"
+    },
+    {
+      "path": "drizzle/meta/0004_snapshot.json",
+      "state": "present",
+      "git_blob": "ee88353a44f306ce124a0c1a68a39ff47bfcabea",
+      "sha256": "sha256:be92f92b286c749dfeedc43b7e753988134cfc58186ebe786bd4b8dab9359b6c"
+    },
+    {
+      "path": "drizzle/meta/_journal.json",
+      "state": "present",
+      "git_blob": "5d079d35c72b045ed8b25b6f08328d1813d648b0",
+      "sha256": "sha256:92f7b401f20a782978bd97b6b42e334139a213c113c37a65f5d9c039921a7e76"
+    },
+    {
+      "path": "scripts/embed-assets.ts",
+      "state": "present",
+      "git_blob": "cb055bc432ef1a6f8e76e08e8c348e64b4b4f914",
+      "sha256": "sha256:e06c5f7664775a4e28858c998c2cfaec8daf40bc30fe4afb04ed8a4cb3f9a577"
+    },
+    {
+      "path": "src/lib/ai/embeddings.ts",
+      "state": "present",
+      "git_blob": "2c7c46ddbcde2d84f1a383bd1200ed5c49fb8c84",
+      "sha256": "sha256:97125798cdd88e6228957695c1487ec200d64048e8c7553a4c27f30e436d6338"
+    },
+    {
+      "path": "src/lib/db/embed.test.ts",
+      "state": "present",
+      "git_blob": "bd2a99e6f9a11f5ec7fd5fc54045c7dc2886dfd8",
+      "sha256": "sha256:20e3356adcc9b99b077561c331c7a9da3bb47ad5c05f0ec7b473f7d504494bf0"
+    },
+    {
+      "path": "src/lib/db/embed.ts",
+      "state": "present",
+      "git_blob": "785ab23d5abaf3f1d42fd6e4b5fbba8df44491c5",
+      "sha256": "sha256:120ccf708242e668a6d413fadcb1fa80b34f573b9ce6af7b465bfa28c159d534"
+    },
+    {
+      "path": "src/lib/db/schema.ts",
+      "state": "present",
+      "git_blob": "7aecc5bf7aa42b7d755cea8a8948414c199cbb87",
+      "sha256": "sha256:a2018d513363a979e112fae0cbbe62f5a4a9db7fcded4a0e4ffc2e7ccf6b3d1b"
+    },
+    {
+      "path": "src/lib/db/search.test.ts",
+      "state": "present",
+      "git_blob": "77f61fbe0d07d3a1c0dbc236c4e81d743cf1ae78",
+      "sha256": "sha256:33703a32c742c968e39ee4563cf1701ddd146739622679246a3e74a80eb8d707"
+    },
+    {
+      "path": "src/lib/db/search.ts",
+      "state": "present",
+      "git_blob": "43749bb0135ab1cbc865c3a68aed4a55b16abeda",
+      "sha256": "sha256:a83ce7c2d8dcd822dd749a1ec0db667dbc4023f4b4c648b7cd15dd01f197da83"
+    },
+    {
+      "path": "src/lib/quirk/assets.ts",
+      "state": "present",
+      "git_blob": "20768363086ef2a60bc63bf0932c7b79e60cc2aa",
+      "sha256": "sha256:f3e65ba53a1a53c07e67c0fc8a633e3e6885eaa01a891232ce4185ddda228b80"
+    },
+    {
+      "path": "src/lib/quirk/embeddings.test.ts",
+      "state": "present",
+      "git_blob": "469c0f14235b36b001bd85ccf973b42874b72f93",
+      "sha256": "sha256:9d36cfd05926f269ae0c79cc2d3b51c6e55de4c6073cf8a08f9e374b92d5bacf"
+    },
+    {
+      "path": "src/lib/quirk/embeddings.ts",
+      "state": "present",
+      "git_blob": "46c37e004d0c74197c3b02ed2c9973925e212dd4",
+      "sha256": "sha256:422655e1200db25097ddacb1c41412f955efd792e0c242cf806a225294d45741"
+    }
+  ],
+  "verification": {
+    "commands": [
+      {
+        "command": "bun install",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun run validate",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bunx vitest run src/lib/db/embed.test.ts",
+        "result": "pass",
+        "exit_code": 0
+      }
+    ],
+    "verified_at": "2026-12-06T11:17:02Z"
+  },
+  "authority": {
+    "admission_effect": "none",
+    "authority_ref": null
+  },
+  "correction": null,
+  "receipt_sha256": "sha256:6073dbb8e38d29ef86c83984e19435fceea46d5b325ea5dcd92b6ad3847d9435"
+}

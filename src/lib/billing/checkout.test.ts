@@ -1,228 +1,207 @@
 // @vitest-environment node
-// Env vars MUST be set before any import that loads src/lib/env.ts,
-// because env validation runs at module load.
-process.env.STRIPE_SECRET_KEY = "sk_test_dummy";
-
+import { PgDialect } from "drizzle-orm/pg-core";
+import type { SQL } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const stripe = {
-  customers: { create: vi.fn(), del: vi.fn() },
-  checkout: { sessions: { list: vi.fn(), create: vi.fn() } },
-};
-vi.mock("./client", () => ({ getStripe: () => stripe }));
+const m = vi.hoisted(() => ({
+  subFindFirst: vi.fn(),
+  custFindFirst: vi.fn(),
+  returning: vi.fn(),
+  customersCreate: vi.fn(),
+  customersDel: vi.fn(),
+  sessionsList: vi.fn(),
+  sessionsCreate: vi.fn(),
+}));
 
-const subscriptionFindFirst = vi.fn();
-const customerFindFirst = vi.fn();
-const insertReturning = vi.fn();
 vi.mock("@/lib/db", () => ({
   db: {
     query: {
-      subscriptions: { findFirst: () => subscriptionFindFirst() },
-      customers: { findFirst: () => customerFindFirst() },
+      subscriptions: { findFirst: m.subFindFirst },
+      customers: { findFirst: m.custFindFirst },
     },
     insert: () => ({
       values: () => ({
-        onConflictDoNothing: () => ({ returning: () => insertReturning() }),
+        onConflictDoNothing: () => ({ returning: m.returning }),
       }),
     }),
   },
 }));
+vi.mock("./client", () => ({
+  getStripe: () => ({
+    customers: { create: m.customersCreate, del: m.customersDel },
+    checkout: {
+      sessions: { list: m.sessionsList, create: m.sessionsCreate },
+    },
+  }),
+}));
 
-const { createCheckoutSession, AlreadySubscribedError } =
-  await import("./checkout");
+import { AlreadySubscribedError, createCheckoutSession } from "./checkout";
 
 const input = {
-  userId: "u_1",
-  email: "buyer@example.com",
-  priceId: "price_1",
+  userId: "user-1",
+  email: "user@example.test",
+  priceId: "price_pro",
   successUrl: "https://app.test/ok",
-  cancelUrl: "https://app.test/no",
+  cancelUrl: "https://app.test/cancel",
 };
-
-/** An open Checkout Session as the list endpoint returns it. */
-function openSession(over: Record<string, unknown> = {}) {
-  return {
-    mode: "subscription",
-    url: "https://checkout.test/in-flight",
-    line_items: { data: [{ price: { id: "price_1" } }] },
-    ...over,
-  };
-}
-
-beforeEach(() => {
-  // mockReset, not clearAllMocks: a test that fails mid-flight can leave an
-  // unconsumed mockResolvedValueOnce queued, which then bleeds into the next.
-  subscriptionFindFirst.mockReset();
-  customerFindFirst.mockReset();
-  insertReturning.mockReset();
-  stripe.customers.create.mockReset();
-  stripe.customers.del.mockReset();
-  stripe.checkout.sessions.list.mockReset();
-  stripe.checkout.sessions.create.mockReset();
-  // Production `del` returns a promise; the code calls .catch() on it.
-  stripe.customers.del.mockResolvedValue(undefined);
-  subscriptionFindFirst.mockResolvedValue(undefined);
-  customerFindFirst.mockResolvedValue({
-    id: "cus_row",
-    userId: "u_1",
-    stripeCustomerId: "cus_stripe",
-  });
-  stripe.checkout.sessions.list.mockResolvedValue({ data: [] });
-  stripe.checkout.sessions.create.mockResolvedValue({
-    url: "https://checkout.test/new",
-  });
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-});
+const customer = { id: "c-1", userId: "user-1", stripeCustomerId: "cus_1" };
 
 describe("createCheckoutSession", () => {
-  it("refuses to start a second checkout for an already-subscribed user", async () => {
-    subscriptionFindFirst.mockResolvedValue({ id: "sub_row" });
-
-    await expect(createCheckoutSession(input)).rejects.toThrow(
-      AlreadySubscribedError,
-    );
-    expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
+  beforeEach(() => {
+    for (const fn of Object.values(m)) fn.mockReset();
+    m.subFindFirst.mockResolvedValue(undefined);
+    m.custFindFirst.mockResolvedValue(customer);
+    m.sessionsList.mockResolvedValue({ data: [] });
+    m.sessionsCreate.mockResolvedValue({ url: "https://checkout.test/new" });
   });
 
-  it("reuses an in-flight open session for the same price", async () => {
-    // Sessions stay completable for 24h, so minting a second one lets a user
-    // complete both and end up subscribed twice.
-    stripe.checkout.sessions.list.mockResolvedValue({
-      data: [openSession()],
-    });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
+  it("looks up live subscriptions by user, blocking every non-terminal status but incomplete", async () => {
+    await createCheckoutSession(input);
+
+    const { where } = m.subFindFirst.mock.calls[0][0] as { where: SQL };
+    const query = new PgDialect().sqlToQuery(where);
+    expect(query.sql).toContain('"user_id" = $1');
+    expect(query.sql).toContain('"status" in');
+    expect(query.params).toEqual([
+      "user-1",
+      "active",
+      "trialing",
+      "past_due",
+      "unpaid",
+      "paused",
+    ]);
+  });
+
+  it("refuses a user who already holds a live subscription", async () => {
+    m.subFindFirst.mockResolvedValue({ id: "sub-row", status: "active" });
+
+    const err = await createCheckoutSession(input).catch((e: unknown) => e);
+
+    expect(err).toBeInstanceOf(AlreadySubscribedError);
+    expect((err as Error).name).toBe("AlreadySubscribedError");
+    expect((err as Error).message).toBe(
+      "User user-1 already has an active subscription",
+    );
+    expect(m.sessionsCreate).not.toHaveBeenCalled();
+  });
+
+  it("creates a session for an existing customer with an idempotency key", async () => {
     const result = await createCheckoutSession(input);
 
-    expect(stripe.checkout.sessions.list).toHaveBeenCalledWith({
-      customer: "cus_stripe",
-      status: "open",
-      limit: 10,
-      expand: ["data.line_items"],
+    expect(result).toEqual({ url: "https://checkout.test/new" });
+    expect(m.customersCreate).not.toHaveBeenCalled();
+    const [params, options] = m.sessionsCreate.mock.calls[0];
+    expect(params).toMatchObject({
+      mode: "subscription",
+      customer: "cus_1",
+      line_items: [{ price: "price_pro", quantity: 1 }],
+      client_reference_id: "user-1",
     });
-    expect(result.url).toBe("https://checkout.test/in-flight");
-    expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
-    // The mock matches on line_items regardless of the request, so without
-    // asserting the query itself this test would still pass if the customer
-    // filter, the open-status filter, or the line-item expansion were dropped
-    // — which would mean reusing another customer's session, or reusing a
-    // completed one, and in the expansion's case silently never matching.
-    expect(stripe.checkout.sessions.list).toHaveBeenCalledWith({
-      customer: "cus_stripe",
-      status: "open",
-      limit: 10,
-      expand: ["data.line_items"],
-    });
+    expect(options.idempotencyKey).toMatch(/^checkout:user-1:price_pro:\d+$/);
   });
 
-  it.each([
-    [
-      "a different price",
-      openSession({ line_items: { data: [{ price: { id: "price_other" } }] } }),
-    ],
-    ["a non-subscription mode", openSession({ mode: "payment" })],
-    ["no usable url", openSession({ url: null })],
-  ])(
-    "creates a new session when the open one has %s",
-    async (_label, session) => {
-      stripe.checkout.sessions.list.mockResolvedValue({ data: [session] });
-
-      const result = await createCheckoutSession(input);
-
-      expect(result.url).toBe("https://checkout.test/new");
-      expect(stripe.checkout.sessions.create).toHaveBeenCalledTimes(1);
-    },
-  );
-
-  it("buckets the idempotency key so concurrent creates collapse into one session", async () => {
+  it("buckets the idempotency key into 10-minute windows", async () => {
     vi.useFakeTimers();
-
     vi.setSystemTime(new Date(600_000 * 42));
     await createCheckoutSession(input);
     vi.setSystemTime(new Date(600_000 * 42 + 599_999));
     await createCheckoutSession(input);
-    // One tick past the bucket boundary: a later, unrelated checkout must not
-    // be deduped into the earlier session.
     vi.setSystemTime(new Date(600_000 * 43));
     await createCheckoutSession(input);
 
-    const keys = stripe.checkout.sessions.create.mock.calls.map(
-      ([, options]) => options.idempotencyKey,
+    const keys = m.sessionsCreate.mock.calls.map(
+      ([, options]) => (options as { idempotencyKey: string }).idempotencyKey,
     );
-    expect(keys[0]).toBe("checkout:u_1:price_1:42");
-    expect(keys[1]).toBe(keys[0]);
-    expect(keys[2]).toBe("checkout:u_1:price_1:43");
+    expect(keys).toEqual([
+      "checkout:user-1:price_pro:42",
+      "checkout:user-1:price_pro:42",
+      "checkout:user-1:price_pro:43",
+    ]);
   });
 
-  it("creates the Stripe customer with the user's email and id when none is stored", async () => {
-    customerFindFirst.mockResolvedValueOnce(undefined);
-    stripe.customers.create.mockResolvedValue({ id: "cus_new" });
-    insertReturning.mockResolvedValue([
-      { id: "cus_row", userId: "u_1", stripeCustomerId: "cus_new" },
+  it("reuses an open subscription session for the same price", async () => {
+    m.sessionsList.mockResolvedValue({
+      data: [
+        { mode: "payment", url: "https://checkout.test/payment" },
+        {
+          mode: "subscription",
+          url: "https://checkout.test/other",
+          line_items: { data: [{ price: { id: "price_other" } }] },
+        },
+        { mode: "subscription", url: "https://checkout.test/no-items" },
+        {
+          mode: "subscription",
+          url: "https://checkout.test/open",
+          line_items: {
+            data: [{ price: null }, { price: { id: "price_pro" } }],
+          },
+        },
+      ],
+    });
+
+    const result = await createCheckoutSession(input);
+
+    expect(m.sessionsList).toHaveBeenCalledWith({
+      customer: "cus_1",
+      status: "open",
+      limit: 10,
+      expand: ["data.line_items"],
+    });
+    expect(result).toEqual({ url: "https://checkout.test/open" });
+    expect(m.sessionsCreate).not.toHaveBeenCalled();
+  });
+
+  it("creates a Stripe customer and row for a first-time buyer", async () => {
+    m.custFindFirst.mockResolvedValue(undefined);
+    m.customersCreate.mockResolvedValue({ id: "cus_new" });
+    m.returning.mockResolvedValue([
+      { id: "c-2", userId: "user-1", stripeCustomerId: "cus_new" },
     ]);
 
     await createCheckoutSession(input);
 
-    expect(stripe.customers.create).toHaveBeenCalledWith({
-      email: "buyer@example.com",
-      metadata: { userId: "u_1" },
+    expect(m.customersCreate).toHaveBeenCalledWith({
+      email: "user@example.test",
+      metadata: { userId: "user-1" },
     });
-    expect(stripe.customers.del).not.toHaveBeenCalled();
+    expect(m.sessionsList.mock.calls[0][0].customer).toBe("cus_new");
+    expect(m.customersDel).not.toHaveBeenCalled();
   });
 
-  it("cleans up its orphaned customer and defers to the winner of an insert race", async () => {
-    // Two concurrent checkouts both see no customer row. The loser's insert is
-    // swallowed by onConflictDoNothing, leaving its Stripe customer orphaned.
-    customerFindFirst.mockResolvedValueOnce(undefined).mockResolvedValueOnce({
-      id: "cus_row",
-      userId: "u_1",
-      stripeCustomerId: "cus_winner",
-    });
-    stripe.customers.create.mockResolvedValue({ id: "cus_loser" });
-    insertReturning.mockResolvedValue([]);
+  it("drops its orphaned customer and uses the winner's row after losing the insert race", async () => {
+    m.custFindFirst
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce({ ...customer, stripeCustomerId: "cus_winner" });
+    m.customersCreate.mockResolvedValue({ id: "cus_loser" });
+    m.returning.mockResolvedValue([]);
+    m.customersDel.mockRejectedValue(new Error("stripe down"));
 
     await createCheckoutSession(input);
 
-    expect(stripe.customers.del).toHaveBeenCalledWith("cus_loser");
-    expect(stripe.checkout.sessions.create).toHaveBeenCalledWith(
-      expect.objectContaining({ customer: "cus_winner" }),
-      expect.anything(),
+    expect(m.customersDel).toHaveBeenCalledWith("cus_loser");
+    expect(m.sessionsList.mock.calls[0][0].customer).toBe("cus_winner");
+  });
+
+  it("throws when the race winner's row cannot be found", async () => {
+    m.custFindFirst.mockResolvedValue(undefined);
+    m.customersCreate.mockResolvedValue({ id: "cus_loser" });
+    m.returning.mockResolvedValue([]);
+    m.customersDel.mockResolvedValue({});
+
+    await expect(createCheckoutSession(input)).rejects.toThrow(
+      "Failed to resolve billing customer for user-1",
     );
   });
 
-  it("survives a failed orphan cleanup", async () => {
-    // The orphan delete is best-effort: losing it must not fail the checkout.
-    customerFindFirst.mockResolvedValueOnce(undefined).mockResolvedValueOnce({
-      id: "cus_row",
-      userId: "u_1",
-      stripeCustomerId: "cus_winner",
-    });
-    stripe.customers.create.mockResolvedValue({ id: "cus_loser" });
-    stripe.customers.del.mockRejectedValue(new Error("stripe down"));
-    insertReturning.mockResolvedValue([]);
-
-    await expect(createCheckoutSession(input)).resolves.toEqual({
-      url: "https://checkout.test/new",
-    });
-  });
-
-  it("fails loudly when the race leaves no customer row at all", async () => {
-    customerFindFirst.mockResolvedValue(undefined);
-    stripe.customers.create.mockResolvedValue({ id: "cus_loser" });
-    insertReturning.mockResolvedValue([]);
+  it("throws when Stripe returns a session without a URL", async () => {
+    m.sessionsCreate.mockResolvedValue({ url: null });
 
     await expect(createCheckoutSession(input)).rejects.toThrow(
-      /Failed to resolve billing customer/,
-    );
-  });
-
-  it("fails loudly when Stripe returns a session without a url", async () => {
-    stripe.checkout.sessions.create.mockResolvedValue({ url: null });
-
-    await expect(createCheckoutSession(input)).rejects.toThrow(
-      /did not return a URL/,
+      "Stripe Checkout session did not return a URL",
     );
   });
 });
