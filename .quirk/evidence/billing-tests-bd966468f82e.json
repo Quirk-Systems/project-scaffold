@@ -1,0 +1,79 @@
+{
+  "schema_version": "evidence-receipt.v1",
+  "receipt_id": "qreceipt.billing-tests.bd966468f82e",
+  "repository": "Quirk-Systems/project-scaffold",
+  "status": "verified",
+  "subject": {
+    "base_commit": "220168132d80271367ef205754fdb6b246ff6d56",
+    "commit": "bd966468f82e06a891af84f307d848a7efd04f1e",
+    "changed_paths": [
+      "src/lib/billing/checkout.test.ts",
+      "src/lib/billing/portal.test.ts",
+      "src/lib/billing/webhooks.test.ts"
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "qclaim.billing-tests.bd966468f82e",
+      "claim_type": "test",
+      "authority_effect": "none",
+      "statement": "The scaffold adds unit tests for src/lib/billing, previously the lowest-covered module at 4 percent statements, raising it to 98.66 percent with webhooks.ts at 100 percent. The tests pin behaviours whose failure modes are billing defects: the webhook handler re-fetches from Stripe rather than applying an out-of-order event snapshot; a canceled subscription is deleted rather than upserted; current_period_end is read from both the basil item-level and pre-basil subscription-level shapes; invoice.payment_failed resolves its subscription from the basil parent field and from both legacy top-level shapes, and records the real incomplete status rather than a hardcoded past_due; checkout refuses a second session for an already-subscribed user, reuses an in-flight open session only when mode and price match, buckets its idempotency key by ten-minute window, and has the loser of a customer-insert race delete its orphaned Stripe customer and defer to the winner even when that delete fails; the billing portal refuses to open for a user with no billing customer. No source file under src/lib/billing is modified: these are additions only. The status filter selecting already-subscribed users lives in SQL and is explicitly not covered, since a mocked findFirst cannot exercise it. This receipt binds only the listed changed paths at the subject commit. It grants no merge, admission, runtime, or fleet-rollout authority and establishes no owner review.",
+      "evidence_paths": [
+        "src/lib/billing/checkout.test.ts",
+        "src/lib/billing/portal.test.ts",
+        "src/lib/billing/webhooks.test.ts"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "src/lib/billing/checkout.test.ts",
+      "state": "present",
+      "git_blob": "be76228fe6e89ce6a59c0310705c3d29942c6fd8",
+      "sha256": "sha256:5ef226cbb14d4ff2c2023bc4238c7bcf5556ed1323444b91785c88049166c742"
+    },
+    {
+      "path": "src/lib/billing/portal.test.ts",
+      "state": "present",
+      "git_blob": "74d05798ca4c118d96a8f408976280325e6af4d0",
+      "sha256": "sha256:5a135eaf46dd1b156fd7ed571d3d194ff4c2514326d562c6d2cd377a0e41550e"
+    },
+    {
+      "path": "src/lib/billing/webhooks.test.ts",
+      "state": "present",
+      "git_blob": "947d24fbf4f36c7c7bbdfb763f8fd03f2bc37a7c",
+      "sha256": "sha256:6e589648c9d13a2346b268e2ff31f4525bff27dd0b44fc77b543f52e64b3d017"
+    }
+  ],
+  "verification": {
+    "commands": [
+      {
+        "command": "bun install --frozen-lockfile",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun run validate",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun run test:coverage",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun audit --prod",
+        "result": "pass",
+        "exit_code": 0
+      }
+    ],
+    "verified_at": "2026-12-06T11:19:11Z"
+  },
+  "authority": {
+    "admission_effect": "none",
+    "authority_ref": null
+  },
+  "correction": null,
+  "receipt_sha256": "sha256:825da3a2dd018c6bedf53b2325d0140e553f2f526cc6e9cf1090c8f661549c55"
+}
