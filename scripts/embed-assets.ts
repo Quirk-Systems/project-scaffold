@@ -7,10 +7,16 @@
  * Requires EMBEDDINGS_API_KEY (see .env.example). Processes assets in
  * batches until none remain; safe to re-run at any time — already-embedded
  * assets are never touched.
+ *
+ * A batch that writes nothing because its rows changed mid-flight is retried
+ * rather than ending the run; see backfillPendingAssets().
  */
 
 import { isEmbeddingsConfigured } from "../src/lib/ai/embeddings";
-import { embedPendingAssets } from "../src/lib/db/embed";
+import {
+  backfillPendingAssets,
+  MAX_STALLED_BATCHES,
+} from "../src/lib/db/embed";
 
 async function main() {
   if (!isEmbeddingsConfigured()) {
@@ -21,25 +27,27 @@ async function main() {
     process.exit(1);
   }
 
-  let total = 0;
-  for (;;) {
-    const result = await embedPendingAssets();
-    if (!result.ok) throw result.error;
+  const result = await backfillPendingAssets({
+    onProgress: ({ embedded, remaining, stalledAttempt }) => {
+      console.log(`Embedded ${embedded} assets (${remaining} remaining).`);
+      if (stalledAttempt > 0) {
+        console.warn(
+          `Wrote nothing — those assets changed while being embedded. ` +
+            `Retrying (attempt ${stalledAttempt}/${MAX_STALLED_BATCHES}).`,
+        );
+      }
+    },
+  });
+  if (!result.ok) throw result.error;
 
-    const { embedded, remaining } = result.value;
-    total += embedded;
-    console.log(`Embedded ${embedded} assets (${remaining} remaining).`);
-
-    if (remaining === 0) break;
-    if (embedded === 0) {
-      console.warn(
-        `Stopping: ${remaining} pending assets made no progress this batch.`,
-      );
-      break;
-    }
+  const { embedded, remaining, stalled } = result.value;
+  if (stalled) {
+    console.warn(
+      `Gave up with ${remaining} still pending: ${MAX_STALLED_BATCHES} ` +
+        `consecutive batches wrote nothing. Re-run to continue.`,
+    );
   }
-
-  console.log(`Done. ${total} assets embedded.`);
+  console.log(`Done. ${embedded} assets embedded.`);
 }
 
 main()

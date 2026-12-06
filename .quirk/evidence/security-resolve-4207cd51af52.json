@@ -1,0 +1,74 @@
+{
+  "schema_version": "evidence-receipt.v1",
+  "receipt_id": "qreceipt.security-resolve.4207cd51af52",
+  "repository": "Quirk-Systems/project-scaffold",
+  "status": "verified",
+  "subject": {
+    "base_commit": "d8c4f615d12fbb5930410fd92e78139dc164288a",
+    "commit": "4207cd51af5267550261a835f552efa78a3bd1b4",
+    "changed_paths": [
+      "bun.lock",
+      "package.json",
+      "patches/@next%2Feslint-plugin-next@16.4.6.patch"
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "qclaim.security-resolve.4207cd51af52",
+      "claim_type": "evidence",
+      "authority_effect": "none",
+      "statement": "Registry resolution and frozen installation with lifecycle scripts disabled succeeded in GitHub Actions run 47592601985; full audit reported zero findings (774 packages). SHA-256 verified against exported outputs and bound to this subject. Full ordinary CI, runtime, browser and production verification remain outstanding. No admission, merge or deployment authority.",
+      "evidence_paths": [
+        "bun.lock",
+        "package.json",
+        "patches/@next%2Feslint-plugin-next@16.4.6.patch"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "bun.lock",
+      "state": "present",
+      "git_blob": "f5e07fe2acedf1de9674607872b7986440d967ee",
+      "sha256": "sha256:8f7c448831aee1b2fb567b164d13a9a4e6b0993be26b596bc62f9d172dd9066d"
+    },
+    {
+      "path": "package.json",
+      "state": "present",
+      "git_blob": "9034bd98eb12116e501b4fad73b937d5a7ded33b",
+      "sha256": "sha256:5905f84071afe5c0ca9f53d4e115f8a92fe1af0bd189213e53b93172164f3c7f"
+    },
+    {
+      "path": "patches/@next%2Feslint-plugin-next@16.4.6.patch",
+      "state": "present",
+      "git_blob": "316c9b56fb7eae7bed6c2c7d542fde9fbdb0a9ca",
+      "sha256": "sha256:9fe0bcf2541a40193ed8e427a9ee034a92c00882d064054f99697ec3087368c8"
+    }
+  ],
+  "verification": {
+    "commands": [
+      {
+        "command": "bun install --lockfile-only --ignore-scripts (run 47592601985)",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun install --frozen-lockfile --ignore-scripts (run 47592601985)",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun audit (run 47592601985)",
+        "result": "pass",
+        "exit_code": 0
+      }
+    ],
+    "verified_at": "2026-12-06T01:21:02Z"
+  },
+  "authority": {
+    "admission_effect": "none",
+    "authority_ref": null
+  },
+  "correction": null,
+  "receipt_sha256": "sha256:95df4b9dd7e25155a0c6edc1952a0d4ad10491066a3f48a9cd7e91acc76d9145"
+}
