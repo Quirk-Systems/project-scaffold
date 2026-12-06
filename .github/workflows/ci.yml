@@ -69,6 +69,8 @@ jobs:
         run: bun run type-check
       - name: Unit tests
         run: bun run test:run
+      - name: Halo tests
+        run: bun run test:halo
 
       - name: Coverage
         run: bun run test:coverage

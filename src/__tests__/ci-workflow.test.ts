@@ -177,11 +177,12 @@ describe("CI workflow contract", () => {
       "bun run lint",
       "bun run type-check",
       "bun run test:run",
+      "bun run test:halo",
       "bun run test:coverage",
       "bun run build",
     ]);
     for (const step of gates) expect(step.if).toBeUndefined();
-    expect(gates[4].env).toEqual({ SKIP_ENV_VALIDATION: "1" });
+    expect(gates[5].env).toEqual({ SKIP_ENV_VALIDATION: "1" });
   });
 
   it("caches the installed Playwright version only and installs OS libraries on hits", () => {
