@@ -1,0 +1,84 @@
+{
+  "schema_version": "evidence-receipt.v1",
+  "receipt_id": "qreceipt.halo-followup.593c36f4b362",
+  "repository": "Quirk-Systems/project-scaffold",
+  "status": "verified",
+  "subject": {
+    "base_commit": "d72dc04eabcb0032e6bacb00b6ab84cfc1e69913",
+    "commit": "593c36f4b362848b0816e00310d11639f446ae84",
+    "changed_paths": [
+      "docs/halo/SPEC.md",
+      "public/halo/halo.mjs",
+      "public/halo/index.html",
+      "public/halo/receipt.mjs",
+      "tests/halo/interface.test.mjs",
+      "tests/halo/receipt.test.mjs"
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "qclaim.halo-followup.593c36f4b362",
+      "claim_type": "evidence",
+      "authority_effect": "none",
+      "statement": "Halo receipt normalization, stale clipboard state and reduced-motion scroll regressions are covered by the local Halo test suite; no release authority is granted.",
+      "evidence_paths": [
+        "tests/halo/interface.test.mjs",
+        "tests/halo/receipt.test.mjs"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/halo/SPEC.md",
+      "state": "present",
+      "git_blob": "e1cc88c802b6a7862e533394e2b548f67af1e65f",
+      "sha256": "sha256:1e16752b90885de8e388e2eadd64b7f11ca733dd5281ac95e1bc95543270bbb7"
+    },
+    {
+      "path": "public/halo/halo.mjs",
+      "state": "present",
+      "git_blob": "c84496b57ec2260dc66cb001aab197af898d56f1",
+      "sha256": "sha256:30f17b6afaa29ff46cc0b5afb33a7f28330dc1a0548c78f0497a1860fc38e061"
+    },
+    {
+      "path": "public/halo/index.html",
+      "state": "present",
+      "git_blob": "ad99ccd31b0c2d7355962a156f66b51e0f6f7a21",
+      "sha256": "sha256:ca7a6ae582370b0779e30b8f2535016767f870aaf8b45d9201629763d265585d"
+    },
+    {
+      "path": "public/halo/receipt.mjs",
+      "state": "present",
+      "git_blob": "c286be38e99f780629e59457048af7557f818baa",
+      "sha256": "sha256:7fba867accfbd259f51313d088d0927c4935c3c03f601621b84a6c2c4e1bf8e9"
+    },
+    {
+      "path": "tests/halo/interface.test.mjs",
+      "state": "present",
+      "git_blob": "5a5248f3936308e29195355364ac63efb9238b0c",
+      "sha256": "sha256:f0c7790162e785f7a2b14dda7021d3a3056d67b0be8c55a201d6686efcf08b4d"
+    },
+    {
+      "path": "tests/halo/receipt.test.mjs",
+      "state": "present",
+      "git_blob": "62a9b48aba1042cd4f80929900664b1cec923371",
+      "sha256": "sha256:4b90f418a287d39cea262835a33fe20f4a4b3f50e3c843668e636ac94a6495de"
+    }
+  ],
+  "verification": {
+    "commands": [
+      {
+        "command": "node --test tests/halo/*.test.mjs",
+        "result": "pass",
+        "exit_code": 0
+      }
+    ],
+    "verified_at": "2026-12-06T13:18:00Z"
+  },
+  "authority": {
+    "admission_effect": "none",
+    "authority_ref": null
+  },
+  "correction": null,
+  "receipt_sha256": "sha256:8db28e39e29fafc8b23077d8ab0752c2884aa9666fc2650c654a80a5cc68c444"
+}
