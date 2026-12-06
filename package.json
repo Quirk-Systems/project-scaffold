@@ -100,7 +100,9 @@
     "typescript": "^6.0.3",
     "vite-tsconfig-paths": "^5.1.4",
     "vitest": "^5.0.5",
-    "yaml": "^2.9.1"
+    "yaml": "^2.9.1",
+    "vite": "6.4.6",
+    "typescript-eslint": "8.74.0"
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0"
@@ -108,7 +110,7 @@
   "overrides": {
     "postcss": "^8.5.25",
     "shell-quote": "^1.9.0",
-    "vite": "^6.4.5",
+    "vite": "6.4.6",
     "sharp": "^0.35.5",
     "@auth/core": "^0.41.3",
     "dompurify": "^3.5.1",
@@ -121,6 +123,14 @@
     "react-email": {
       "glob": "^14.0.6"
     },
-    "minimatch@^10": "^11.0.8"
+    "minimatch@^10": "^11.0.8",
+    "cross-spawn": "7.1.2",
+    "source-map-js": "1.2.2",
+    "undici": "8.12.3",
+    "typescript-eslint": "8.74.0",
+    "fast-glob": "npm:tinyglobby@0.2.17"
+  },
+  "patchedDependencies": {
+    "@next/eslint-plugin-next@16.4.6": "patches/@next%2Feslint-plugin-next@16.4.6.patch"
   }
 }
