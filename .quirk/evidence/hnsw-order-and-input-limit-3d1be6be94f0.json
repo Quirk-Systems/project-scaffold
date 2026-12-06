@@ -1,0 +1,157 @@
+{
+  "schema_version": "evidence-receipt.v1",
+  "receipt_id": "qreceipt.hnsw-order-and-input-limit.3d1be6be94f0",
+  "repository": "Quirk-Systems/project-scaffold",
+  "status": "verified",
+  "subject": {
+    "base_commit": "3c0f660475ac41071300a8bd2e2909914cee3903",
+    "commit": "3d1be6be94f0ad8ca1091af8a27aefa258b9762f",
+    "changed_paths": [
+      ".claude/rules/quirk-invariants.md",
+      ".quirk/evidence/embedding-provenance-9318621f23a4.json",
+      "drizzle/0004_cool_falcon.sql",
+      "drizzle/meta/0004_snapshot.json",
+      "drizzle/meta/_journal.json",
+      "scripts/embed-assets.ts",
+      "src/lib/ai/embeddings.ts",
+      "src/lib/db/embed.test.ts",
+      "src/lib/db/embed.ts",
+      "src/lib/db/schema.ts",
+      "src/lib/db/search.test.ts",
+      "src/lib/db/search.ts",
+      "src/lib/quirk/assets.ts",
+      "src/lib/quirk/embeddings.remote.test.ts",
+      "src/lib/quirk/embeddings.test.ts",
+      "src/lib/quirk/embeddings.ts"
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "qclaim.hnsw-order-and-input-limit.3d1be6be94f0",
+      "claim_type": "evidence",
+      "authority_effect": "none",
+      "statement": "Addresses three review findings on the embedding-provenance change, and re-covers the paths it touches after the 9318621f23a4 receipt. First: searchAssets() ordered by 1 - cosineDistance descending, which pgvector documents as a form its vector index cannot serve, so the HNSW index added earlier could never accelerate a query while still charging write and backfill maintenance. Ordering now uses the raw cosine distance ascending, which returns the same rows in the same order, and similarity is derived only for the returned score; minSimilarity became the equivalent distance bound so the filter and the ordering share one expression. Two reviewers reported this independently. Second: embedAssetText() forwarded the entire asset to the provider while the backfill truncates at EMBEDDING_INPUT_MAX_CHARS through buildAssetEmbeddingInput, so a long document overran the provider context window, failed, fell back to the hash embedder and stayed absent from provider-model search until a backfill repaired it; it now applies the same ceiling. Third: mutateAsset() embedded before confirming the asset existed, so an unknown id spent provider quota; a cheap existence probe runs first and the authoritative check inside the transaction is unchanged. Tests assert the compiled ORDER BY uses the distance operator ascending and not the arithmetic form, because the ordering is a performance property no result assertion detects, and pin the provider input for truncation, pass-through, failure fallback and the unconfigured case. What these bytes do not establish: index usage was not observed on a live Postgres, no EXPLAIN was run and no query plan, latency or throughput was measured, so the index being usable in principle is argued from pgvector's documented behaviour and the emitted SQL rather than demonstrated; no database was reached and the migration remains unapplied; no embeddings provider was called, the provider path is exercised only through a mock, and semantic ranking quality is unmeasured. A separate review finding remains open and is not addressed here: the asset capture and mutate routes are neither authenticated nor rate limited, so with EMBEDDINGS_API_KEY set an unauthenticated caller can spend embedding-provider quota; that is an access-control decision for the repository owner, and this change only narrows the unknown-id case. Checks not run: bun run test:e2e, bun audit, bun run db:migrate, bun run db:embed, and the hosted Node matrix. Verified locally with bun run validate exiting 0 at 336 tests in 36 files. Hosted checks, review and merge authority are not established by this receipt.",
+      "evidence_paths": [
+        "src/lib/db/search.test.ts",
+        "src/lib/db/search.ts",
+        "src/lib/quirk/assets.ts",
+        "src/lib/quirk/embeddings.remote.test.ts",
+        "src/lib/quirk/embeddings.ts"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".claude/rules/quirk-invariants.md",
+      "state": "present",
+      "git_blob": "335fc468165e2e58582f839c035800e4ef4c68ca",
+      "sha256": "sha256:ec28edea88a88748d0b18730204923422251a1140238604f1ba0cd751a6e7f49"
+    },
+    {
+      "path": ".quirk/evidence/embedding-provenance-9318621f23a4.json",
+      "state": "present",
+      "git_blob": "655c6f4eac99fa0fd247285b7e63666bfa5109b4",
+      "sha256": "sha256:8cfc41ab476e9e9dfea1f89efe7a9100c3c11aefe947ffc922ad89ac404d5400"
+    },
+    {
+      "path": "drizzle/0004_cool_falcon.sql",
+      "state": "present",
+      "git_blob": "ae42db44a6ce9794543172dad839110e4670c755",
+      "sha256": "sha256:1bd5c04e6b7e91445372080e586dc646fc5379996fe9751be1400e9981e0d13b"
+    },
+    {
+      "path": "drizzle/meta/0004_snapshot.json",
+      "state": "present",
+      "git_blob": "ee88353a44f306ce124a0c1a68a39ff47bfcabea",
+      "sha256": "sha256:be92f92b286c749dfeedc43b7e753988134cfc58186ebe786bd4b8dab9359b6c"
+    },
+    {
+      "path": "drizzle/meta/_journal.json",
+      "state": "present",
+      "git_blob": "5d079d35c72b045ed8b25b6f08328d1813d648b0",
+      "sha256": "sha256:92f7b401f20a782978bd97b6b42e334139a213c113c37a65f5d9c039921a7e76"
+    },
+    {
+      "path": "scripts/embed-assets.ts",
+      "state": "present",
+      "git_blob": "cb055bc432ef1a6f8e76e08e8c348e64b4b4f914",
+      "sha256": "sha256:e06c5f7664775a4e28858c998c2cfaec8daf40bc30fe4afb04ed8a4cb3f9a577"
+    },
+    {
+      "path": "src/lib/ai/embeddings.ts",
+      "state": "present",
+      "git_blob": "2c7c46ddbcde2d84f1a383bd1200ed5c49fb8c84",
+      "sha256": "sha256:97125798cdd88e6228957695c1487ec200d64048e8c7553a4c27f30e436d6338"
+    },
+    {
+      "path": "src/lib/db/embed.test.ts",
+      "state": "present",
+      "git_blob": "bd2a99e6f9a11f5ec7fd5fc54045c7dc2886dfd8",
+      "sha256": "sha256:20e3356adcc9b99b077561c331c7a9da3bb47ad5c05f0ec7b473f7d504494bf0"
+    },
+    {
+      "path": "src/lib/db/embed.ts",
+      "state": "present",
+      "git_blob": "785ab23d5abaf3f1d42fd6e4b5fbba8df44491c5",
+      "sha256": "sha256:120ccf708242e668a6d413fadcb1fa80b34f573b9ce6af7b465bfa28c159d534"
+    },
+    {
+      "path": "src/lib/db/schema.ts",
+      "state": "present",
+      "git_blob": "7aecc5bf7aa42b7d755cea8a8948414c199cbb87",
+      "sha256": "sha256:a2018d513363a979e112fae0cbbe62f5a4a9db7fcded4a0e4ffc2e7ccf6b3d1b"
+    },
+    {
+      "path": "src/lib/db/search.test.ts",
+      "state": "present",
+      "git_blob": "24f683ae65b4cc68cbdabf35dcf787125ada41d7",
+      "sha256": "sha256:3d3a5e5f7d5e6cdafbff3457b05dab1d7cf9ee41dd6fad60591d05a8491aa856"
+    },
+    {
+      "path": "src/lib/db/search.ts",
+      "state": "present",
+      "git_blob": "37ade230b46376c19e15d4562060fe840c39b6d7",
+      "sha256": "sha256:4221957264b36392f713e5986b016cb2357a5695b620a6f1641d66e978042630"
+    },
+    {
+      "path": "src/lib/quirk/assets.ts",
+      "state": "present",
+      "git_blob": "e25b4e474e1e68405773b1d10244a55cc11f340c",
+      "sha256": "sha256:2050a6fd2f9cfd6b2d07b3d5617cc9f7071ed56d5727aca6e90d558918c8b144"
+    },
+    {
+      "path": "src/lib/quirk/embeddings.remote.test.ts",
+      "state": "present",
+      "git_blob": "1c06420131876f834e8bc57bed89a8f17b8f5349",
+      "sha256": "sha256:c93f62c798e1cc4f31a1dc072f80c76aaa622d30af7d920e2a08a7c00de4c525"
+    },
+    {
+      "path": "src/lib/quirk/embeddings.test.ts",
+      "state": "present",
+      "git_blob": "469c0f14235b36b001bd85ccf973b42874b72f93",
+      "sha256": "sha256:9d36cfd05926f269ae0c79cc2d3b51c6e55de4c6073cf8a08f9e374b92d5bacf"
+    },
+    {
+      "path": "src/lib/quirk/embeddings.ts",
+      "state": "present",
+      "git_blob": "68ffe889c4a985debc7321865fd509f3e1bf333b",
+      "sha256": "sha256:2451cd1a460bb422fc6357cd712278378845fd60ad19316aad0d88c067f4a719"
+    }
+  ],
+  "verification": {
+    "commands": [
+      {
+        "command": "bun run validate",
+        "result": "pass",
+        "exit_code": 0
+      }
+    ],
+    "verified_at": "2026-12-06T11:52:56Z"
+  },
+  "authority": {
+    "admission_effect": "none",
+    "authority_ref": null
+  },
+  "correction": null,
+  "receipt_sha256": "sha256:8f14e243796fc27602b59f09827bd1066863d74f41d685df4b918598dfaf1df0"
+}
