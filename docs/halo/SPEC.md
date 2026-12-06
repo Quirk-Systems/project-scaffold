@@ -19,6 +19,8 @@ The Quirk Capability Compounder v0.1 SPEC.md (user Library) calls for a task del
 - Accessible keyboard-operated controls, status announcements, small screens, clear consent and limitations.
 - `node --test tests/halo/*.test.mjs` runs L1 pure receipt tests and L2 simulated DOM/HTML integration tests. Real-browser smoke is a separate required release gate. CI status must not be inferred from local checks.
 
+Feedback is trimmed and NFC-normalized before the receipt's 160-code-point limit is enforced. The browser's `maxlength` separately limits raw UTF-16 code units; normalization can expand text, so an over-limit normalized value must show a correction message and must not issue a receipt. Test both normalization expansion and the boundary, and verify every successfully generated receipt. Async hashing and clipboard completions must not update a changed or replaced decision; exercise both success and failure races. Let CSS govern scroll behavior so reduced-motion preferences apply. For release, smoke-test these paths with keyboard and reduced motion in a real browser, and check hosted evidence binding independently from Halo's local receipt verification.
+
 ## Non-goals / boundaries
 
 No LLM generation, persistent storage, analytics transmission, signing, authentication, real preference learning, live marketing conversion, or repo-wide authority. `approved` is a visitor's unverified click within the local demo; a digest proves integrity against this version of fixture code, not who clicked or whether they meant it. `applied:false` is mandatory. Treat marketing uplift as a hypothesis until measured with permissioned traffic and a baseline.

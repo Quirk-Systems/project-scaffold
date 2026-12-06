@@ -31,8 +31,9 @@ class FakeElement {
   focus() {
     this.focused = true;
   }
-  scrollIntoView() {
+  scrollIntoView(options) {
     this.scrolled = true;
+    this.scrollOptions = options;
   }
 }
 
@@ -128,6 +129,7 @@ test("L2-02: complete client interaction generates verified A, B, and OTHER rece
   assert.equal(a.feedback, "Keep the tension.");
   assert.equal(a.applied, false);
   assert.match(elements.verified.textContent, /VERIFIED/);
+  assert.equal(elements.result.scrollOptions.behavior, "auto");
   assert.match(elements["selection-status"].textContent, /recorded, verified/);
   await elements.copy.click();
   assert.equal(JSON.parse(globalThis.clipboardText).digest, a.digest);
@@ -231,4 +233,48 @@ test("L2-05: clipboard denial retains the verified receipt and offers manual cop
   assert.equal(elements.receipt.textContent, receipt);
   assert.match(elements["copy-status"].textContent, /Select the receipt text/);
   assert.equal(JSON.parse(receipt).authority, "none");
+});
+
+test("normalization expansion gives a correction message and allows retry", async () => {
+  const { choices, elements } = installDom();
+  await import("../../public/halo/halo.mjs?normalized-feedback");
+  choices[0].click();
+  elements.feedback.value = "\u0958".repeat(81);
+  await elements.approve.click();
+  assert.match(elements.verified.textContent, /at most 160 Unicode code points/);
+  assert.equal(elements.receipt.textContent, "");
+  elements.feedback.value = "\u0958".repeat(80);
+  elements.feedback.input();
+  await elements.approve.click();
+  assert.equal([...JSON.parse(elements.receipt.textContent).feedback].length, 160);
+  assert.match(elements.verified.textContent, /VERIFIED/);
+});
+
+test("stale clipboard successes and failures do not update a changed or replaced receipt", async () => {
+  const { choices, elements } = installDom();
+  await import("../../public/halo/halo.mjs?clipboard-race");
+  choices[0].click();
+  await elements.approve.click();
+  for (const failure of [false, true]) {
+    let settle;
+    navigator.clipboard.writeText = () => new Promise((resolve, reject) => {
+      settle = failure ? () => reject(new Error("Denied")) : resolve;
+    });
+    const pending = elements.copy.click();
+    choices[1].click();
+    await elements.approve.click();
+    const currentStatus = elements["copy-status"].textContent;
+    settle();
+    await pending;
+    assert.equal(elements["copy-status"].textContent, currentStatus);
+    assert.equal(JSON.parse(elements.receipt.textContent).choice, "B");
+  }
+  let settle;
+  navigator.clipboard.writeText = () => new Promise((resolve) => { settle = resolve; });
+  const pending = elements.copy.click();
+  await elements.approve.click();
+  const currentStatus = elements["copy-status"].textContent;
+  settle();
+  await pending;
+  assert.equal(elements["copy-status"].textContent, currentStatus);
 });

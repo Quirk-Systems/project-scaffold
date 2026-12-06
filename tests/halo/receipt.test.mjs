@@ -91,6 +91,17 @@ test('L1-09: normalized feedback binds exactly and changes digest', async () => 
   assert.notEqual(c.digest, a.digest);
 });
 
+test('normalized feedback is limited before receipt creation', async () => {
+  for (const feedback of ['\u0958'.repeat(80), '\u0344'.repeat(80), '  cafe\u0301  ', 'x'.repeat(160)]) {
+    const receipt = await makeReceipt({ ...input, feedback });
+    assert.ok([...receipt.feedback].length <= 160);
+    assert.equal(await verifyReceipt(receipt), true);
+  }
+  for (const feedback of ['\u0958'.repeat(81), '\u0344'.repeat(81), 'x'.repeat(161)]) {
+    await assert.rejects(makeReceipt({ ...input, feedback }), /160 Unicode code points/);
+  }
+});
+
 test('L1-10: canonical JSON rejects cycle, functions, and accessor aliases', () => {
   const cyclic = {}; cyclic.self = cyclic;
   assert.throws(() => canonicalJson(cyclic), TypeError);
