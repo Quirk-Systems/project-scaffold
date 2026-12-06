@@ -1,12 +1,13 @@
 import {
   and,
+  asc,
   cosineDistance,
   desc,
   eq,
-  gt,
   ilike,
   inArray,
   isNotNull,
+  lt,
   or,
   sql,
 } from "drizzle-orm";
@@ -141,8 +142,8 @@ function escapeLike(input: string): string {
  * Search the asset registry by any combination of semantic similarity, free
  * text, type/status, and tags. When `embedding` is supplied, only assets
  * embedded by the same `embeddingModel` are returned and rows are ordered by
- * descending cosine similarity; otherwise the newest matching assets come
- * first.
+ * ascending cosine distance — equivalently, descending similarity; otherwise
+ * the newest matching assets come first.
  */
 export async function searchAssets(
   params: SearchAssetsParams,
@@ -150,9 +151,15 @@ export async function searchAssets(
   return tryCatchAsync(async () => {
     const p = normalizeSearchParams(params);
 
-    const similarity = p.embedding
-      ? sql<number>`1 - (${cosineDistance(quirkAssets.embedding, p.embedding)})`
+    // Keep the raw distance separate from the similarity score. pgvector only
+    // matches its HNSW index when ORDER BY uses the distance operator itself,
+    // so ordering by `1 - distance` descending — the same row order — would
+    // silently scan and score every matching row while still paying the
+    // index's write cost. Similarity is derived for the returned score only.
+    const distance = p.embedding
+      ? cosineDistance(quirkAssets.embedding, p.embedding)
       : null;
+    const similarity = distance ? sql<number>`1 - (${distance})` : null;
 
     const conditions = [];
 
@@ -187,13 +194,15 @@ export async function searchAssets(
       conditions.push(inArray(quirkAssets.id, taggedAssetIds));
     }
 
-    if (similarity) {
+    if (distance) {
       conditions.push(isNotNull(quirkAssets.embedding));
       // Compare like with like: rows embedded by a different model (or by an
       // unknown one) are excluded rather than ranked against a foreign space.
       conditions.push(eq(quirkAssets.embeddingModel, p.embeddingModel!));
       if (p.minSimilarity !== undefined) {
-        conditions.push(gt(similarity, p.minSimilarity));
+        // similarity > m is exactly distance < 1 - m, expressed in distance
+        // space so the filter matches the ordering.
+        conditions.push(lt(distance, 1 - p.minSimilarity));
       }
     }
 
@@ -203,7 +212,7 @@ export async function searchAssets(
       .select({ asset: quirkAssets, similarity: similarity ?? sql<null>`null` })
       .from(quirkAssets)
       .where(where)
-      .orderBy(similarity ? desc(similarity) : desc(quirkAssets.createdAt))
+      .orderBy(distance ? asc(distance) : desc(quirkAssets.createdAt))
       .limit(p.limit)
       .offset(p.offset);
 

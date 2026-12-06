@@ -1,6 +1,16 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment node
+import type { SQL } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
+import { describe, expect, it, vi } from "vitest";
 
-import { EMBEDDING_DIMENSIONS, normalizeSearchParams } from "./search";
+const dbMock = vi.hoisted(() => ({ select: vi.fn() }));
+vi.mock("./index", () => ({ db: dbMock }));
+
+import {
+  EMBEDDING_DIMENSIONS,
+  normalizeSearchParams,
+  searchAssets,
+} from "./search";
 
 function embedding(): number[] {
   return new Array(EMBEDDING_DIMENSIONS).fill(0);
@@ -104,5 +114,78 @@ describe("normalizeSearchParams", () => {
     const p = normalizeSearchParams({ text: "lo-fi" });
     expect(p.embedding).toBeUndefined();
     expect(p.embeddingModel).toBeUndefined();
+  });
+});
+
+describe("searchAssets query shape", () => {
+  // The ordering below is a performance contract, not a result-order one:
+  // `1 - distance DESC` and `distance ASC` return the same rows in the same
+  // order, but only the latter lets pgvector use the HNSW index. Nothing else
+  // in the suite would notice a regression, so it is asserted on the SQL.
+  function recordingDb() {
+    const captured: { where?: unknown; orderBy?: unknown } = {};
+    const chain: Record<string, unknown> = {};
+    Object.assign(chain, {
+      from: () => chain,
+      where: (value: unknown) => {
+        captured.where = value;
+        return chain;
+      },
+      orderBy: (value: unknown) => {
+        captured.orderBy = value;
+        return chain;
+      },
+      limit: () => chain,
+      offset: () => Promise.resolve([]),
+    });
+    return { captured, chain };
+  }
+
+  const compile = (fragment: unknown) =>
+    new PgDialect().sqlToQuery(fragment as SQL).sql;
+
+  it("orders by ascending cosine distance, the form pgvector can index", async () => {
+    const { captured, chain } = recordingDb();
+    vi.mocked(dbMock.select).mockReturnValue(chain);
+
+    const result = await searchAssets({
+      embedding: embedding(),
+      embeddingModel: MODEL,
+    });
+    expect(result.ok).toBe(true);
+
+    const order = compile(captured.orderBy);
+    expect(order).toContain("<=>");
+    expect(order).toMatch(/asc/i);
+    // The arithmetic form would order identically and index never.
+    expect(order).not.toContain("1 -");
+    expect(order).not.toMatch(/desc/i);
+  });
+
+  it("expresses minSimilarity as a distance bound, matching the ordering", async () => {
+    const { captured, chain } = recordingDb();
+    vi.mocked(dbMock.select).mockReturnValue(chain);
+
+    await searchAssets({
+      embedding: embedding(),
+      embeddingModel: MODEL,
+      minSimilarity: 0.25,
+    });
+
+    const where = compile(captured.where);
+    expect(where).toContain("<=>");
+    expect(where).not.toContain("1 -");
+  });
+
+  it("falls back to newest-first when no embedding is supplied", async () => {
+    const { captured, chain } = recordingDb();
+    vi.mocked(dbMock.select).mockReturnValue(chain);
+
+    await searchAssets({ text: "lo-fi" });
+
+    const order = compile(captured.orderBy);
+    expect(order).toContain("created_at");
+    expect(order).toMatch(/desc/i);
+    expect(order).not.toContain("<=>");
   });
 });

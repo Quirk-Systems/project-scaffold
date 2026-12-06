@@ -2,6 +2,7 @@ import { contentWords } from "./text";
 
 import {
   embedText as embedTextRemote,
+  EMBEDDING_INPUT_MAX_CHARS,
   getConfiguredEmbeddingModel,
   isEmbeddingsConfigured,
 } from "@/lib/ai/embeddings";
@@ -33,7 +34,15 @@ export interface EmbeddingResult {
  */
 export async function embedAssetText(text: string): Promise<EmbeddingResult> {
   if (isEmbeddingsConfigured()) {
-    const result = await embedTextRemote(text);
+    // Truncate to the same ceiling the backfill applies through
+    // buildAssetEmbeddingInput(). Sending the whole document instead would
+    // overrun the provider's context window on a long asset, fail, and fall
+    // back to the hash — so the asset would be missing from provider-model
+    // search, and re-editing it would repeat the failure, until the backfill
+    // happened to repair it.
+    const result = await embedTextRemote(
+      text.slice(0, EMBEDDING_INPUT_MAX_CHARS),
+    );
     if (result.ok) {
       return { embedding: result.value, model: getConfiguredEmbeddingModel() };
     }

@@ -128,6 +128,16 @@ export async function mutateAsset(
   id: string,
   input: { rawText: string; changeSummary?: string; createdBy?: string },
 ): Promise<QuirkAssetVersion | null> {
+  // Probe for the asset before embedding so an unknown id cannot spend
+  // provider quota. This is only a cheap guard: the authoritative check is
+  // the one inside the transaction below, which is what decides the result.
+  const [known] = await db
+    .select({ id: quirkAssets.id })
+    .from(quirkAssets)
+    .where(eq(quirkAssets.id, id))
+    .limit(1);
+  if (!known) return null;
+
   // Outside the transaction for the same reason as in captureAsset.
   const embedded = await embedAssetText(input.rawText);
 
