@@ -65,6 +65,28 @@ export function buildPitchPrompt(
 }
 
 /**
+ * The persona-voiced pitch when the AI layer is configured and answers in
+ * full; otherwise the deterministic fallback. Never throws: a model outage
+ * costs the offer its voice, never the mint.
+ */
+export async function writePitch(
+  title: string,
+  rawText: string | null,
+  scores: QuirkScores | null,
+  register: RegisterName,
+): Promise<string> {
+  // No maxTokens: see GenerateOptions.maxTokens. generateText throws on a
+  // truncated or refused reply, so this falls back instead of persisting a
+  // half-written pitch on a one-of-one offer.
+  const generated = env.ANTHROPIC_API_KEY
+    ? await generateText(buildPitchPrompt(title, rawText, scores), {
+        register,
+      }).catch(() => null)
+    : null;
+  return generated?.trim() || fallbackPitch(title, scores);
+}
+
+/**
  * Mint the 1/1 offer for an asset. The unique constraint on asset_id makes
  * minting idempotent-hostile by design: once minted, ever, for any asset.
  */
@@ -85,14 +107,20 @@ export async function mintOffer(input: {
   const scores = asset.rawText ? scoreText(asset.rawText) : null;
   const register = input.register ?? "hype";
 
-  let pitch: string | null = null;
-  if (env.ANTHROPIC_API_KEY) {
-    pitch = await generateText(buildPitchPrompt(title, asset.rawText, scores), {
-      register,
-      maxTokens: 200,
-    }).catch(() => null);
+  // Refuse before paying for a pitch: generation (thinking included) costs far
+  // more than this read. It only ever refuses a mint the unique constraint
+  // would reject anyway; the conflict check below still decides every mint,
+  // including a race between two first ones.
+  const [existing] = await db
+    .select({ id: quirkOffers.id })
+    .from(quirkOffers)
+    .where(eq(quirkOffers.assetId, asset.id))
+    .limit(1);
+  if (existing) {
+    throw new OfferAlreadyMintedError(asset.id);
   }
-  pitch = pitch?.trim() || fallbackPitch(title, scores);
+
+  const pitch = await writePitch(title, asset.rawText, scores, register);
 
   const [offer] = await db
     .insert(quirkOffers)

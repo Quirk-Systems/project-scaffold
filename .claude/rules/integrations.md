@@ -39,9 +39,11 @@ paths:
 
 ### AI (Claude persona/register layer)
 
-- Module: `src/lib/ai/` — lazy `getAnthropic()` (`DEFAULT_MODEL` `claude-opus-4-7`), `personas.ts` (frozen cacheable house voice), `registers.ts` (tonal modes with animation vocabularies), `compose.ts` (cache breakpoint on the persona prefix), `generate.ts` (`generateText`/`streamText`/`createStream`), `animation.ts` (`AiState` lifecycle)
-- **No `temperature`/`top_p`/`top_k`** — removed on Opus 4.7 (they 400); tune via prompt + `effort`
-- Defaults tuned for snappy tone responses: `effort: "low"`, thinking off, `max_tokens: 1024`
+- Module: `src/lib/ai/` — lazy `getAnthropic()` (`DEFAULT_MODEL` `claude-opus-5-5`), `personas.ts` (frozen cacheable house voice), `registers.ts` (tonal modes with animation vocabularies), `compose.ts` (cache breakpoint on the persona prefix), `generate.ts` (`generateText`/`streamText`/`createStream`), `animation.ts` (`AiState` lifecycle)
+- **No `temperature`/`top_p`/`top_k`** — they 400 on every current model; tune via prompt + `effort`
+- **Claude Opus 5.5 always thinks**: `thinking: {type: "disabled"}` is a 400 at every effort level, so `effort` is the only control over how long it deliberates. `thinkingParam()` sends `disabled` only to an allow-list of models that accept it and omits the field everywhere else, so an unrecognised model thinks briefly rather than rejecting every request
+- Defaults tuned for snappy tone responses: `effort: "low"`, `max_tokens: 16000`. **`max_tokens` covers thinking as well as the reply** — never cap it to size a short reply (a tight cap is spent on reasoning and truncates the reply); bound length in the prompt instead
+- `generateText` uses the beta namespace for server-side refusal fallback (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`) on models that support it, and **throws `IncompleteGenerationError` on a `refusal` or `max_tokens` stop** rather than returning partial text; `streamText` throws the same once the stream ends
 
 ### Analytics & flags (PostHog)
 

@@ -214,3 +214,46 @@ jobs:
         with:
           version: "3.100.1"
           extra_args: --results=verified,unknown
+
+  docker:
+    # Builds the production image on every PR so the Dockerfile is verified
+    # where a daemon exists. Build and local smoke test only: nothing is
+    # pushed, so no write permission is needed.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      # Read access is needed for checkout only.
+      contents: read
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build production image
+        run: docker build --target runner --tag project-scaffold:ci .
+
+      - name: Enforce the image size budget
+        # A runner image past 1 GB means the standalone pruning has regressed.
+        run: |
+          size="$(docker image inspect project-scaffold:ci --format '{{.Size}}')"
+          echo "image size: $((size / 1024 / 1024)) MiB"
+          test "$size" -le 1073741824
+
+      - name: Smoke-test the running server
+        # No database here, so /api/health answers 503. Either 200 or 503 proves
+        # the server boots, binds, and serves its routes. curl fails outright
+        # until the server is listening; testing it in `if` treats that as "not
+        # yet" without masking any other failure.
+        run: |
+          docker run --detach --name app --publish 3000:3000 project-scaffold:ci
+          for _ in $(seq 1 30); do
+            if code="$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3000/api/health)" \
+              && { [ "$code" = "200" ] || [ "$code" = "503" ]; }; then
+              echo "server answered /api/health with $code"
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs app
+          exit 1

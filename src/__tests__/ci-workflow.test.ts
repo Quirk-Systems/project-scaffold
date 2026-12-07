@@ -29,9 +29,9 @@ const workflow = document.toJS() as {
   on: Record<string, unknown>;
   concurrency: Record<string, unknown>;
   permissions: Record<string, string>;
-  jobs: Record<"validate" | "e2e" | "security", Job>;
+  jobs: Record<"validate" | "e2e" | "security" | "docker", Job>;
 };
-const { validate, e2e, security } = workflow.jobs;
+const { validate, e2e, security, docker } = workflow.jobs;
 const find = (job: Job, predicate: (step: Step) => boolean): Step => {
   const step = job.steps.find(predicate);
   expect(step).toBeDefined();
@@ -82,16 +82,22 @@ describe("CI workflow contract", () => {
       group: "${{ github.workflow }}-${{ github.ref }}",
       "cancel-in-progress": true,
     });
-    expect(Object.keys(workflow.jobs)).toEqual(["validate", "e2e", "security"]);
+    expect(Object.keys(workflow.jobs)).toEqual([
+      "validate",
+      "e2e",
+      "security",
+      "docker",
+    ]);
     expect(e2e.needs).toBe("validate");
     expect(source).not.toMatch(/secrets\./);
     expect(workflow.permissions).toEqual({});
   });
 
-  it.each(["validate", "e2e", "security"] as const)(
-    "%s has bounded execution, read-only checkout and unconditional frozen install",
+  // Every job, including any added later, is held to these bounds by default.
+  it.each(Object.keys(workflow.jobs))(
+    "%s has bounded execution, read-only checkout and strict steps",
     (id) => {
-      const job = workflow.jobs[id];
+      const job = workflow.jobs[id as keyof typeof workflow.jobs];
       expect(job["runs-on"]).toBe("ubuntu-latest");
       expect(job["timeout-minutes"]).toBeGreaterThan(0);
       expect(job["timeout-minutes"]).toBeLessThanOrEqual(30);
@@ -101,6 +107,19 @@ describe("CI workflow contract", () => {
           ? { "persist-credentials": false, "fetch-depth": 0 }
           : { "persist-credentials": false },
       );
+      for (const step of job.steps) {
+        expect(step.name).toBeTruthy();
+        expect(step["continue-on-error"]).toBeUndefined();
+        if (step.run) expect(step.run).not.toMatch(/\|\| true/);
+      }
+    },
+  );
+
+  // The image job installs nothing with Bun — the Dockerfile owns that.
+  it.each(["validate", "e2e", "security"] as const)(
+    "%s installs unconditionally from the frozen lockfile",
+    (id) => {
+      const job = workflow.jobs[id];
       const bun = action(job, "oven-sh/setup-bun");
       expect(bun.id).toBe("bun");
       expect(bun.with).toEqual({ "bun-version": "1.4.3" });
@@ -113,13 +132,19 @@ describe("CI workflow contract", () => {
       );
       expect(install.if).toBeUndefined();
       expect(job.steps.indexOf(bun)).toBeLessThan(job.steps.indexOf(install));
-      for (const step of job.steps) {
-        expect(step.name).toBeTruthy();
-        expect(step["continue-on-error"]).toBeUndefined();
-        if (step.run) expect(step.run).not.toMatch(/\|\| true/);
-      }
     },
   );
+
+  it("docker builds the runner image and publishes nothing", () => {
+    const script = docker.steps.map((step) => step.run ?? "").join("\n");
+    expect(script).toContain("docker build --target runner");
+    // Read-only by construction: no registry login and no push, so the job
+    // can never need a write permission or a secret.
+    expect(script).not.toMatch(/docker (push|login)/);
+    expect(
+      docker.steps.some((step) => step.uses?.includes("login-action")),
+    ).toBe(false);
+  });
 
   it.each(["validate", "e2e"] as const)(
     "%s caches downloads and compilation with compatible toolchain invalidation",
