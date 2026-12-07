@@ -1,0 +1,62 @@
+# Local stack: Postgres with pgvector, a one-shot migration, and the app built
+# from the Dockerfile. For local development only — production runs on
+# Supabase. App secrets come from an optional .env, never from this file.
+#
+#   docker compose up --build        # whole stack on http://127.0.0.1:3000
+#   docker compose up db             # just the database, for `bun run dev`
+name: project-scaffold
+
+services:
+  db:
+    # Pinned pgvector release. 0.8 and later support hnsw.iterative_scan, so
+    # the HNSW search behaviour in src/lib/db/search.ts can be checked here
+    # with EXPLAIN against a real index.
+    image: pgvector/pgvector:0.8.3-pg17-bookworm
+    environment:
+      # A throwaway local database, as in CI's e2e job; override from your
+      # shell if you like.
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: postgres
+    ports:
+      # Loopback only: the database is not reachable from other hosts.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    # The builder stage has drizzle-kit and the migrations; the runner does not.
+    build:
+      context: .
+      target: builder
+    command: ["bun", "run", "db:migrate"]
+    environment:
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/postgres
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      target: runner
+    env_file:
+      # AUTH_SECRET, ANTHROPIC_API_KEY, EMBEDDINGS_API_KEY, ... (.env.example).
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/postgres
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  db-data:

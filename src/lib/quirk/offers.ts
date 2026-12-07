@@ -87,9 +87,13 @@ export async function mintOffer(input: {
 
   let pitch: string | null = null;
   if (env.ANTHROPIC_API_KEY) {
+    // No maxTokens cap: the prompt bounds the pitch to two sentences, and on
+    // models that always think a tight cap is consumed by reasoning and cuts
+    // the pitch off. generateText throws on a truncated or refused reply, so
+    // the catch below falls back instead of persisting a half-written pitch
+    // on a one-of-one offer.
     pitch = await generateText(buildPitchPrompt(title, asset.rawText, scores), {
       register,
-      maxTokens: 200,
     }).catch(() => null);
   }
   pitch = pitch?.trim() || fallbackPitch(title, scores);
