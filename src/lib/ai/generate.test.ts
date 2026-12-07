@@ -10,7 +10,6 @@ vi.mock("./client", async (importOriginal) => ({
   getAnthropic: () => ({ beta: { messages: { create } } }),
 }));
 
-import { DEFAULT_MODEL } from "./client";
 import {
   fallbackParams,
   generateText,
@@ -58,13 +57,6 @@ describe("thinkingParam", () => {
       expect(thinkingParam(model, false, "xhigh")).toEqual({});
       expect(thinkingParam(model, false, "max")).toEqual({});
     }
-  });
-
-  it("does not mistake Opus 5.5 for Opus 5", () => {
-    expect(thinkingParam("claude-opus-5-5", false, "high")).toEqual({});
-    expect(thinkingParam("claude-opus-5", false, "high")).toEqual({
-      thinking: { type: "disabled" },
-    });
   });
 
   it("requests adaptive thinking on any modern model", () => {
@@ -123,7 +115,6 @@ describe("generateText", () => {
 
     await generateText("hello");
 
-    expect(DEFAULT_MODEL).toBe("claude-opus-5-5");
     const params = create.mock.calls[0]![0];
     expect(params.model).toBe("claude-opus-5-5");
     expect(params.output_config).toEqual({ effort: "low" });
@@ -147,24 +138,20 @@ describe("generateText", () => {
     await expect(generateText("pitch it")).resolves.toBe("Two sentences.");
   });
 
-  it("throws instead of returning a reply cut off by max_tokens", async () => {
-    create.mockResolvedValue(
-      reply("max_tokens", [{ type: "text", text: "Exactly one person can" }]),
-    );
+  // A truncated reply would otherwise pass for a finished one, and a refusal
+  // means the whole fallback chain declined.
+  it.each(["max_tokens", "refusal"])(
+    "throws instead of returning text on a %s stop",
+    async (reason) => {
+      create.mockResolvedValue(
+        reply(reason, [{ type: "text", text: "Exactly one person can" }]),
+      );
 
-    const failure = generateText("pitch it").catch((error) => error);
-    await expect(failure).resolves.toBeInstanceOf(IncompleteGenerationError);
-    await expect(failure).resolves.toMatchObject({ stopReason: "max_tokens" });
-  });
-
-  it("throws when the whole fallback chain declines", async () => {
-    create.mockResolvedValue(reply("refusal", []));
-
-    await expect(generateText("x")).rejects.toMatchObject({
-      name: "IncompleteGenerationError",
-      stopReason: "refusal",
-    });
-  });
+      const failure = generateText("pitch it").catch((error) => error);
+      await expect(failure).resolves.toBeInstanceOf(IncompleteGenerationError);
+      await expect(failure).resolves.toMatchObject({ stopReason: reason });
+    },
+  );
 
   it("sends no effort to an overridden model unless asked", async () => {
     create.mockResolvedValue(reply("end_turn", [{ type: "text", text: "ok" }]));

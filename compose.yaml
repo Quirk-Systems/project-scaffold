@@ -30,17 +30,15 @@ services:
       retries: 10
 
   migrate:
-    # The builder stage has drizzle-kit and the migrations; the runner does not.
+    # Only drizzle-kit and the migrations: no app build to wait for.
     build:
       context: .
-      target: builder
-    command: ["bun", "run", "db:migrate"]
+      target: migrate
     environment:
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/postgres
     depends_on:
       db:
         condition: service_healthy
-    restart: "no"
 
   app:
     build:

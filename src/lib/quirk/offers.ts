@@ -85,13 +85,24 @@ export async function mintOffer(input: {
   const scores = asset.rawText ? scoreText(asset.rawText) : null;
   const register = input.register ?? "hype";
 
+  // Refuse before paying for a pitch: generation (thinking included) costs far
+  // more than this read. It only ever refuses a mint the unique constraint
+  // would reject anyway; the conflict check below still decides every mint,
+  // including a race between two first ones.
+  const [existing] = await db
+    .select({ id: quirkOffers.id })
+    .from(quirkOffers)
+    .where(eq(quirkOffers.assetId, asset.id))
+    .limit(1);
+  if (existing) {
+    throw new OfferAlreadyMintedError(asset.id);
+  }
+
   let pitch: string | null = null;
   if (env.ANTHROPIC_API_KEY) {
-    // No maxTokens cap: the prompt bounds the pitch to two sentences, and on
-    // models that always think a tight cap is consumed by reasoning and cuts
-    // the pitch off. generateText throws on a truncated or refused reply, so
-    // the catch below falls back instead of persisting a half-written pitch
-    // on a one-of-one offer.
+    // No maxTokens: see GenerateOptions.maxTokens. generateText throws on a
+    // truncated or refused reply, so this falls back instead of persisting a
+    // half-written pitch on a one-of-one offer.
     pitch = await generateText(buildPitchPrompt(title, asset.rawText, scores), {
       register,
     }).catch(() => null);

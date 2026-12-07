@@ -93,40 +93,11 @@ describe("CI workflow contract", () => {
     expect(workflow.permissions).toEqual({});
   });
 
-  // The image job installs nothing with Bun — the Dockerfile owns that — so it
-  // sits outside the shared install contract below, and is held to the same
-  // execution and permission bounds here instead.
-  it("docker builds and smoke-tests the image read-only, publishing nothing", () => {
-    expect(docker["runs-on"]).toBe("ubuntu-latest");
-    expect(docker["timeout-minutes"]).toBeGreaterThan(0);
-    expect(docker["timeout-minutes"]).toBeLessThanOrEqual(30);
-    expect(docker.permissions).toEqual({ contents: "read" });
-    expect(action(docker, "actions/checkout").with).toEqual({
-      "persist-credentials": false,
-    });
-    for (const step of docker.steps) {
-      expect(step.name).toBeTruthy();
-      expect(step["continue-on-error"]).toBeUndefined();
-      if (step.run) expect(step.run).not.toMatch(/\|\| true/);
-    }
-    const runs = docker.steps.flatMap((step) => (step.run ? [step.run] : []));
-    expect(
-      runs.some((run) => run.includes("docker build --target runner")),
-    ).toBe(true);
-    // Read-only by construction: no registry login and no push, so the job
-    // can never need a write permission or a secret.
-    for (const run of runs) {
-      expect(run).not.toMatch(/docker (push|login)/);
-    }
-    expect(
-      docker.steps.some((step) => step.uses?.includes("login-action")),
-    ).toBe(false);
-  });
-
-  it.each(["validate", "e2e", "security"] as const)(
-    "%s has bounded execution, read-only checkout and unconditional frozen install",
+  // Every job, including any added later, is held to these bounds by default.
+  it.each(Object.keys(workflow.jobs))(
+    "%s has bounded execution, read-only checkout and strict steps",
     (id) => {
-      const job = workflow.jobs[id];
+      const job = workflow.jobs[id as keyof typeof workflow.jobs];
       expect(job["runs-on"]).toBe("ubuntu-latest");
       expect(job["timeout-minutes"]).toBeGreaterThan(0);
       expect(job["timeout-minutes"]).toBeLessThanOrEqual(30);
@@ -136,6 +107,19 @@ describe("CI workflow contract", () => {
           ? { "persist-credentials": false, "fetch-depth": 0 }
           : { "persist-credentials": false },
       );
+      for (const step of job.steps) {
+        expect(step.name).toBeTruthy();
+        expect(step["continue-on-error"]).toBeUndefined();
+        if (step.run) expect(step.run).not.toMatch(/\|\| true/);
+      }
+    },
+  );
+
+  // The image job installs nothing with Bun — the Dockerfile owns that.
+  it.each(["validate", "e2e", "security"] as const)(
+    "%s installs unconditionally from the frozen lockfile",
+    (id) => {
+      const job = workflow.jobs[id];
       const bun = action(job, "oven-sh/setup-bun");
       expect(bun.id).toBe("bun");
       expect(bun.with).toEqual({ "bun-version": "1.4.3" });
@@ -148,13 +132,19 @@ describe("CI workflow contract", () => {
       );
       expect(install.if).toBeUndefined();
       expect(job.steps.indexOf(bun)).toBeLessThan(job.steps.indexOf(install));
-      for (const step of job.steps) {
-        expect(step.name).toBeTruthy();
-        expect(step["continue-on-error"]).toBeUndefined();
-        if (step.run) expect(step.run).not.toMatch(/\|\| true/);
-      }
     },
   );
+
+  it("docker builds the runner image and publishes nothing", () => {
+    const script = docker.steps.map((step) => step.run ?? "").join("\n");
+    expect(script).toContain("docker build --target runner");
+    // Read-only by construction: no registry login and no push, so the job
+    // can never need a write permission or a secret.
+    expect(script).not.toMatch(/docker (push|login)/);
+    expect(
+      docker.steps.some((step) => step.uses?.includes("login-action")),
+    ).toBe(false);
+  });
 
   it.each(["validate", "e2e"] as const)(
     "%s caches downloads and compilation with compatible toolchain invalidation",

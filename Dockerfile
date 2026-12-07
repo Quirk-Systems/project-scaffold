@@ -16,7 +16,17 @@ WORKDIR /app
 # during install, and a frozen install fails without it.
 COPY package.json bun.lock ./
 COPY patches ./patches
-RUN bun install --frozen-lockfile
+# Cache mounts persist across local builds and never land in a layer.
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile
+
+# ---- migrate: drizzle-kit and the migrations, no app build -----------------
+# `drizzle-kit migrate` needs only its config and the SQL under drizzle/, so
+# this stage rebuilds when those change and never runs `next build`.
+FROM deps AS migrate
+COPY drizzle.config.ts ./
+COPY drizzle ./drizzle
+CMD ["bun", "run", "db:migrate"]
 
 # ---- builder: compile the standalone server --------------------------------
 FROM deps AS builder
@@ -26,7 +36,8 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1 \
     SKIP_ENV_VALIDATION=1 \
     NEXT_OUTPUT_STANDALONE=1
-RUN bun run build
+RUN --mount=type=cache,target=/app/.next/cache \
+    bun run build
 
 # ---- runner: only the traced server, as an unprivileged user ---------------
 FROM node:${NODE_VERSION}-bookworm-slim AS runner

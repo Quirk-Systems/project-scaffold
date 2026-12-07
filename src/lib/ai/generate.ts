@@ -1,31 +1,30 @@
+import type Anthropic from "@anthropic-ai/sdk";
+
 import { getAnthropic, DEFAULT_MODEL } from "./client";
 import { composeSystem } from "./compose";
 import type { PersonaName } from "./personas";
 import type { RegisterName } from "./registers";
 
-export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
+export type Effort = NonNullable<
+  Anthropic.Beta.Messages.BetaOutputConfig["effort"]
+>;
 
 export type GenerateOptions = {
   persona?: PersonaName;
   register?: RegisterName;
   model?: string;
-  // Ceiling on thinking plus reply, not on the reply alone. Models that always
+  // Ceiling on thinking plus reply, not on the reply alone: models that always
   // think spend part of it reasoning, so a limit sized for the reply cuts the
   // reply off. Control length in the prompt; raise this only for long output.
   maxTokens?: number;
-  // Default "low": this layer is conversational and latency-sensitive. On
-  // models that always think, effort is the only control over how long they
-  // deliberate, and so over latency and cost.
+  // Default "low": this layer is conversational and latency-sensitive.
   effort?: Effort;
-  // Ask for adaptive thinking. Leaving it unset keeps thinking off on models
-  // that allow that; models that always think (Claude Opus 5.5, Claude Sonnet
-  // 5.5, Fable, Mythos) cannot honour "off" and are kept brief by `effort`.
+  // Ask for adaptive thinking. Unset keeps thinking off where the model allows
+  // it; elsewhere `effort` is what keeps it brief (see DISABLE_ALWAYS).
   thinking?: boolean;
 };
 
-// Headroom for thinking as well as the reply. Sized for non-streaming calls:
-// large enough that a short reply is never truncated by its own reasoning,
-// small enough to stay within the SDK's non-streaming request timeout.
+// Stays within the SDK's non-streaming request timeout.
 const DEFAULT_MAX_TOKENS = 16000;
 
 // Legacy tiers predate adaptive thinking: they 400 on the adaptive shape, and
@@ -34,17 +33,14 @@ const DEFAULT_MAX_TOKENS = 16000;
 const LEGACY_THINKING_MODELS =
   /^claude-(3-|haiku-4-|opus-4-[0-5](?!\d)|sonnet-4-[0-5](?!\d))/;
 
-// Models that accept an explicit `thinking: {type: "disabled"}`. Every other
-// model leaves the field out. That is deliberately an allow-list: Claude Opus
-// 5.5, Claude Sonnet 5.5 and the Fable and Mythos families return a 400 for
-// `disabled` at every effort level, and newer models follow them — so an
-// unrecognised model fails safe, thinking briefly at the requested effort,
+// Models that accept `thinking: {type: "disabled"}` — at any effort, or only
+// at effort `high` or below. This is deliberately an allow-list. Claude Opus
+// 5.5, Claude Sonnet 5.5 and the Fable and Mythos families always think and
+// 400 on `disabled` at every effort, and newer models follow them, so an
+// unrecognised model fails safe: it thinks briefly at the requested effort
 // instead of having every request rejected.
-const DISABLE_ACCEPTED =
-  /^claude-(opus-4-[678]|sonnet-4-6|opus-5|sonnet-5|haiku-5-5)$/;
-
-// Of those, these accept `disabled` only at effort `high` or below.
-const DISABLE_UP_TO_HIGH_ONLY = /^claude-(opus-5|haiku-5-5)$/;
+const DISABLE_ALWAYS = /^claude-(opus-4-[678]|sonnet-4-6|sonnet-5)$/;
+const DISABLE_UP_TO_HIGH = /^claude-(opus-5|haiku-5-5)$/;
 
 /**
  * The `thinking` request field for a model, given whether the caller wants
@@ -67,21 +63,17 @@ export function thinkingParam(
     }
     return { thinking: { type: "adaptive" } };
   }
-  if (!DISABLE_ACCEPTED.test(model)) return {};
-  if (
-    DISABLE_UP_TO_HIGH_ONLY.test(model) &&
-    (effort === "xhigh" || effort === "max")
-  ) {
-    return {};
-  }
-  // On these models omitting the field can turn thinking on, so state "off".
-  return { thinking: { type: "disabled" } };
+  // Where it is accepted, state "off": omitting the field can turn thinking on.
+  const accepted =
+    DISABLE_ALWAYS.test(model) ||
+    (DISABLE_UP_TO_HIGH.test(model) && effort !== "xhigh" && effort !== "max");
+  return accepted ? { thinking: { type: "disabled" } } : {};
 }
 
 // Models for which a refused request is re-run on a fallback model inside the
 // same call. The "default" form routes by refusal category, so there is no
 // fallback model list to keep current.
-const FALLBACK_SUPPORTED = /^claude-(opus-5-5|opus-5|fable-5-[12]|sonnet-5-5)$/;
+const FALLBACK_SUPPORTED = /^claude-(opus-5(-5)?|fable-5-[12]|sonnet-5-5)$/;
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
 /** Server-side refusal fallback for models that support it, otherwise `{}`. */
@@ -103,6 +95,15 @@ export class IncompleteGenerationError extends Error {
         : "the reply hit max_tokens before it finished",
     );
     this.name = "IncompleteGenerationError";
+  }
+}
+
+/** Throws unless the reply ran to completion. */
+function assertComplete({
+  stop_reason,
+}: Pick<Anthropic.Beta.Messages.BetaMessage, "stop_reason">): void {
+  if (stop_reason === "refusal" || stop_reason === "max_tokens") {
+    throw new IncompleteGenerationError(stop_reason);
   }
 }
 
@@ -136,12 +137,7 @@ export async function generateText(
   const message = await getAnthropic().beta.messages.create(
     buildParams(prompt, options),
   );
-  if (
-    message.stop_reason === "refusal" ||
-    message.stop_reason === "max_tokens"
-  ) {
-    throw new IncompleteGenerationError(message.stop_reason);
-  }
+  assertComplete(message);
   // Read by block type, not position: a reply can open with `thinking` blocks.
   return message.content
     .filter((b) => b.type === "text")
@@ -172,8 +168,5 @@ export async function* streamText(
       yield event.delta.text;
     }
   }
-  const { stop_reason } = await stream.finalMessage();
-  if (stop_reason === "refusal" || stop_reason === "max_tokens") {
-    throw new IncompleteGenerationError(stop_reason);
-  }
+  assertComplete(await stream.finalMessage());
 }
