@@ -17,8 +17,12 @@ WORKDIR /app
 COPY package.json bun.lock ./
 COPY patches ./patches
 # Cache mounts persist across local builds and never land in a layer.
+# --ignore-scripts: the root `prepare` installs lefthook git hooks, which needs
+# git and a .git directory that the image has neither of nor any use for. No
+# dependency's install script is needed here either (core-js banner, esbuild
+# binary check, lefthook, eslint resolver).
 RUN --mount=type=cache,target=/root/.bun/install/cache \
-    bun install --frozen-lockfile
+    bun install --frozen-lockfile --ignore-scripts
 
 # ---- migrate: drizzle-kit and the migrations, no app build -----------------
 # `drizzle-kit migrate` needs only its config and the SQL under drizzle/, so
