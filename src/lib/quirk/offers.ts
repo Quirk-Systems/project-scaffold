@@ -65,6 +65,28 @@ export function buildPitchPrompt(
 }
 
 /**
+ * The persona-voiced pitch when the AI layer is configured and answers in
+ * full; otherwise the deterministic fallback. Never throws: a model outage
+ * costs the offer its voice, never the mint.
+ */
+export async function writePitch(
+  title: string,
+  rawText: string | null,
+  scores: QuirkScores | null,
+  register: RegisterName,
+): Promise<string> {
+  // No maxTokens: see GenerateOptions.maxTokens. generateText throws on a
+  // truncated or refused reply, so this falls back instead of persisting a
+  // half-written pitch on a one-of-one offer.
+  const generated = env.ANTHROPIC_API_KEY
+    ? await generateText(buildPitchPrompt(title, rawText, scores), {
+        register,
+      }).catch(() => null)
+    : null;
+  return generated?.trim() || fallbackPitch(title, scores);
+}
+
+/**
  * Mint the 1/1 offer for an asset. The unique constraint on asset_id makes
  * minting idempotent-hostile by design: once minted, ever, for any asset.
  */
@@ -98,16 +120,7 @@ export async function mintOffer(input: {
     throw new OfferAlreadyMintedError(asset.id);
   }
 
-  let pitch: string | null = null;
-  if (env.ANTHROPIC_API_KEY) {
-    // No maxTokens: see GenerateOptions.maxTokens. generateText throws on a
-    // truncated or refused reply, so this falls back instead of persisting a
-    // half-written pitch on a one-of-one offer.
-    pitch = await generateText(buildPitchPrompt(title, asset.rawText, scores), {
-      register,
-    }).catch(() => null);
-  }
-  pitch = pitch?.trim() || fallbackPitch(title, scores);
+  const pitch = await writePitch(title, asset.rawText, scores, register);
 
   const [offer] = await db
     .insert(quirkOffers)
