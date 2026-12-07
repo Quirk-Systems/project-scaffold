@@ -1,0 +1,161 @@
+{
+  "schema_version": "evidence-receipt.v1",
+  "receipt_id": "qreceipt.docker-ignore-scripts.0f3545b6a2ba",
+  "repository": "Quirk-Systems/project-scaffold",
+  "status": "verified",
+  "subject": {
+    "base_commit": "7d91edfb604a8082cb9016a445cb84d7bd182594",
+    "commit": "0f3545b6a2ba92ef27440f34c80ef7180bca0c7d",
+    "changed_paths": [
+      ".claude/rules/integrations.md",
+      ".dockerignore",
+      ".github/workflows/ci.yml",
+      ".quirk/evidence/opus-5-5-container-c44365c5fc50.json",
+      ".quirk/evidence/pitch-extract-c0653327ad02.json",
+      "Dockerfile",
+      "compose.yaml",
+      "next.config.ts",
+      "src/__tests__/ci-workflow.test.ts",
+      "src/lib/ai/client.ts",
+      "src/lib/ai/compose.ts",
+      "src/lib/ai/generate.test.ts",
+      "src/lib/ai/generate.ts",
+      "src/lib/ai/index.ts",
+      "src/lib/quirk/offers.test.ts",
+      "src/lib/quirk/offers.ts"
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "qclaim.docker-ignore-scripts.0f3545b6a2ba",
+      "claim_type": "evidence",
+      "authority_effect": "none",
+      "statement": "The Dockerfile deps stage installs with --ignore-scripts so the root prepare (lefthook install) no longer needs git. In a git-free copy of the build context the old command reproduces the CI error, and the new one installs, completes the standalone build (server.js present) and lets drizzle-kit load its config and reach 'applying migrations'. docker build itself was not run locally (no daemon); the CI docker job is the check.",
+      "evidence_paths": ["Dockerfile"]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".claude/rules/integrations.md",
+      "state": "present",
+      "git_blob": "79fc88673c563643f04048be2902264ea760273e",
+      "sha256": "sha256:98d9cd2115db0ada547cd7b41949fed519622f935d83011774f36857dbb64c26"
+    },
+    {
+      "path": ".dockerignore",
+      "state": "present",
+      "git_blob": "4699458bf9eb44bac771f73a35295a72a9802c8e",
+      "sha256": "sha256:2112b27524c8a16e79094bc37cf2dc7c87df191d46d46d4c904015b69630ef22"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "state": "present",
+      "git_blob": "4e69ecbc4128c03737ea98d488dbc0ee194574bf",
+      "sha256": "sha256:f67578d989d3fb969d7a00a43fe3392e0e383ae0690260098a5fa1eee493eee7"
+    },
+    {
+      "path": ".quirk/evidence/opus-5-5-container-c44365c5fc50.json",
+      "state": "present",
+      "git_blob": "d7dae7e24ae0836a36a965f1650c8a24fb7e0b43",
+      "sha256": "sha256:1b3ae06d889d75846b0c966e1822a850f647fcb84fe74e7bb1bdb0d8dd41a196"
+    },
+    {
+      "path": ".quirk/evidence/pitch-extract-c0653327ad02.json",
+      "state": "present",
+      "git_blob": "825ef1e3aba1a3e94e0c82ff61162a7b732d8278",
+      "sha256": "sha256:f80d27d324ef9673175f7dc36128203ea8c0464d77bfa34f2758614fd2deb6ba"
+    },
+    {
+      "path": "Dockerfile",
+      "state": "present",
+      "git_blob": "e23b45121dcae87ebe6c15f8d6d83fb361501e07",
+      "sha256": "sha256:b8aecf1f5f9d3713aacb0ce25608b700a4394197f7752a144cc41cc9498b07b1"
+    },
+    {
+      "path": "compose.yaml",
+      "state": "present",
+      "git_blob": "c85cabbdf2da2b6fb5f576e421d27a5220099b76",
+      "sha256": "sha256:cd6f7cb84eb4bedb3e5a205e77098e4c5549b1b73d0ad92fe9fc47e4b5598530"
+    },
+    {
+      "path": "next.config.ts",
+      "state": "present",
+      "git_blob": "328264886cfc7c4d75654744b68b732b97cfef7a",
+      "sha256": "sha256:d87f371a127dfe894b93391deed217f321ef99a98baddea5d17d860e00adf3b4"
+    },
+    {
+      "path": "src/__tests__/ci-workflow.test.ts",
+      "state": "present",
+      "git_blob": "db5fc81b32624afe11f956da2f39198b7b2682fa",
+      "sha256": "sha256:31e25fa59828744506303457dcb8659ddfc9d8c4e90ed41675330df1870f7154"
+    },
+    {
+      "path": "src/lib/ai/client.ts",
+      "state": "present",
+      "git_blob": "17c36113176394b6476821390582c8541a93060e",
+      "sha256": "sha256:f00957169288e2e1a1b747d377b5a635ddaf354213b6accda9dd7fbe2bbf7d83"
+    },
+    {
+      "path": "src/lib/ai/compose.ts",
+      "state": "present",
+      "git_blob": "0afcaf3e99cfd0ca6e4c976f9d917f3d08978226",
+      "sha256": "sha256:4dcf73fff98aef36dc57bfbabbeb2dfaf89f6ea7268b844b155cebb604360672"
+    },
+    {
+      "path": "src/lib/ai/generate.test.ts",
+      "state": "present",
+      "git_blob": "ab2a23157597a6fa56abfc8468f8562d8115e45f",
+      "sha256": "sha256:b84ccd7d120629927a9887b34ae3ac1801ad0d52a032cfa9bfe65ffc2fafcc1d"
+    },
+    {
+      "path": "src/lib/ai/generate.ts",
+      "state": "present",
+      "git_blob": "188268546338e257f3e6067f1e4f7b0fd99dff93",
+      "sha256": "sha256:1cfc9e9a778fc28308b3ca3c48dfa9a751496cfa3d5864a014213e1cf9795001"
+    },
+    {
+      "path": "src/lib/ai/index.ts",
+      "state": "present",
+      "git_blob": "736becb7ca31279a9607f6e90aab1297c57738f7",
+      "sha256": "sha256:efd3df14784159b90562aa874c98b6dc25944be5ac96de7b8c1cab0073d2e53b"
+    },
+    {
+      "path": "src/lib/quirk/offers.test.ts",
+      "state": "present",
+      "git_blob": "be40b779d38784c320a66459f28035959fd250fa",
+      "sha256": "sha256:79e354ecb1e7990ea0c935287ed4a478160e0f8c4ec37db6727b8bf742913e24"
+    },
+    {
+      "path": "src/lib/quirk/offers.ts",
+      "state": "present",
+      "git_blob": "ca0ee9ad4865e4dd4cbdb986b26e4c000dad3732",
+      "sha256": "sha256:59130a3d969d435bee0d23b83fb73d99484c89b837ea173a1434e36437f03a5e"
+    }
+  ],
+  "verification": {
+    "commands": [
+      {
+        "command": "bun install --frozen-lockfile --ignore-scripts (no git on PATH)",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "NEXT_OUTPUT_STANDALONE=1 bun run build (no git on PATH)",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bunx vitest run src/__tests__/ci-workflow.test.ts",
+        "result": "pass",
+        "exit_code": 0
+      }
+    ],
+    "verified_at": "2026-12-07T12:13:54Z"
+  },
+  "authority": {
+    "admission_effect": "none",
+    "authority_ref": null
+  },
+  "correction": null,
+  "receipt_sha256": "sha256:5f68fca2d4fcc3a867bc7a4469bc84da77f5a097987a3cb34f7f763c1162112b"
+}
