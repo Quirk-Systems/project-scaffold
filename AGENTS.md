@@ -1,341 +1,82 @@
-# AGENTS.md
+<!-- Generated: 2026-12-18 by AgentFile Forge. Revalidate against the repo when this date is more than 30 days old. -->
 
-> Patterns, recipes, and architecture for building AI agents with Claude on this scaffold.
+# project-scaffold
 
----
+## What This Is
 
-## What Is an Agent?
+The production-ready Next.js boilerplate Quirk Systems projects start from, plus the Quirk OS registry (assets, experiments, pipelines and one-of-one offers). Additions should be broadly useful scaffolding, not specific to one project.
 
-An agent is a Claude session that can use tools, observe results, and loop until a task is complete. The key difference from a single prompt: **agents act, observe, and decide repeatedly.**
+This file is the shared instruction set for every coding agent working here (Claude Code, Copilot, Codex). Claude Code layers `CLAUDE.md` on top of it.
 
-```
-User Task → [Claude decides] → Tool Call → Result → [Claude decides] → ... → Final Answer
-```
+## Stack
 
----
+Bun 1.4 runs installs and scripts; Node `^22.22.2 || ^24.15.0` runs the app and the Vitest workers. Next.js 16 App Router, React 19, TypeScript strict, Tailwind v4 (CSS-first), Drizzle ORM over postgres-js against Supabase Postgres with pgvector, Auth.js v5, Vitest with React Testing Library, Playwright, Stripe, Resend, the Anthropic SDK and PostHog.
 
-## Quick Start — Agentic Loop
+## Commands
 
-```typescript
-import Anthropic from "@anthropic-ai/sdk";
-import type { MessageParam, Tool } from "@anthropic-ai/sdk/resources/messages";
-
-const client = new Anthropic();
-
-async function runAgent(task: string, tools: Tool[]): Promise<string> {
-  const messages: MessageParam[] = [{ role: "user", content: task }];
-
-  while (true) {
-    const response = await client.messages.create({
-      model: "claude-sonnet-4-6",
-      max_tokens: 4096,
-      tools,
-      messages,
-    });
-
-    messages.push({ role: "assistant", content: response.content });
-
-    if (response.stop_reason === "end_turn") {
-      const last = response.content.find((b) => b.type === "text");
-      return last?.type === "text" ? last.text : "";
-    }
-
-    if (response.stop_reason === "tool_use") {
-      const toolUseBlocks = response.content.filter((b) => b.type === "tool_use");
-      const toolResults = await Promise.all(
-        toolUseBlocks.map(async (block) => {
-          if (block.type !== "tool_use") return null;
-          const result = await executeTool(block.name, block.input);
-          return {
-            type: "tool_result" as const,
-            tool_use_id: block.id,
-            content: JSON.stringify(result),
-          };
-        })
-      );
-
-      messages.push({
-        role: "user",
-        content: toolResults.filter(Boolean) as MessageParam["content"],
-      });
-    }
-  }
-}
+```bash
+bun install --frozen-lockfile   # install; bun.lock is the only lockfile
+bunx eslint <file>              # lint one file
+bunx vitest run <file>          # unit-test one file
+bun run type-check              # tsc --noEmit (whole project, no per-file mode)
+bun run test:halo               # node --test suite, separate from Vitest
+bun run validate                # run before calling work done: contracts, lint, types, unit, halo, build
+bun run test:e2e                # Playwright across three browsers; builds first, slow
 ```
 
----
+## Architecture
 
-## Tool Definition Patterns
+- **Routes** live in the App Router. Components are Server Components unless they need hooks, browser APIs or event handlers.
+- **Domain modules** live under the library tree: billing (Stripe checkout, portal, webhooks), email, the AI persona and register layer, and the Quirk registry (capture, scoring, the Goldilocks gate, offers).
+- **The Drizzle schema is the source of truth** for the database; migrations are generated from it.
+- **Third-party clients are lazy**: they are built on first use, so the app builds and boots with no secrets set.
+- **Environment variables** are validated at startup with t3-env and Zod. Copy `.env.example` to `.env`; server variables are optional in the scaffold, and production builds require `AUTH_SECRET` and `DATABASE_URL`.
+- **Evidence receipts** under `.quirk/evidence` bind each claim about a change to an exact commit. The Evidence Binding check validates them on every pull request.
 
-### Minimal Tool
-```typescript
-const readFileTool: Tool = {
-  name: "read_file",
-  description: "Read the contents of a file at the given path.",
-  input_schema: {
-    type: "object",
-    properties: {
-      path: { type: "string", description: "Absolute path to the file" },
-    },
-    required: ["path"],
-  },
-};
-```
+## Conventions
 
-### Tool With Optional Params
-```typescript
-const searchTool: Tool = {
-  name: "search_code",
-  description: "Search for a pattern in source files. Returns matching lines with file and line number.",
-  input_schema: {
-    type: "object",
-    properties: {
-      pattern: { type: "string", description: "Regex pattern to search for" },
-      glob: { type: "string", description: "File glob filter, e.g. '**/*.ts'" },
-      case_sensitive: { type: "boolean", description: "Default false" },
-    },
-    required: ["pattern"],
-  },
-};
-```
+### Do
 
-### Tool With Enum
-```typescript
-const dbQueryTool: Tool = {
-  name: "db_query",
-  description: "Run a read-only SQL query against the database.",
-  input_schema: {
-    type: "object",
-    properties: {
-      sql: { type: "string" },
-      dialect: { type: "string", enum: ["sqlite", "postgres"], default: "sqlite" },
-    },
-    required: ["sql"],
-  },
-};
-```
+- Import from `src/` through the `@/` alias, e.g. `import { cn } from "@/lib/utils"`.
+- Build conditional class names with `cn()`; shadcn/ui components live in the `ui` components folder.
+- Name hooks `use-<name>.ts`, components in PascalCase (shadcn files stay kebab-case), route files in lowercase.
+- Add a test with every new component or utility: unit tests sit next to the source as `*.test.ts(x)`, end-to-end tests go in `e2e/`.
+- Write conventional commits; commitlint and the pre-commit hooks enforce them along with ESLint, Prettier and the type check.
+- Name branches `feature/`, `fix/` or `chore/`.
 
----
+### Don't → do instead
 
-## Multi-Agent Patterns
+- Don't use npm, yarn or pnpm → use `bun`.
+- Don't add `tailwind.config.ts` → theme in `src/app/globals.css` under `@theme inline`, with OKLCH colours and a `.dark` class variant.
+- Don't edit `src/styles/quirk-tokens.css` by hand → regenerate it from the pinned `Quirk-Systems/.github` commit named in its header.
+- Don't unit-test Server Components in Vitest → cover them with Playwright.
+- Don't decide a one-of-one claim with a read followed by a write → use one conditional `UPDATE … WHERE status = 'open' … RETURNING`; the returned row proves the win.
+- Don't change a scoring weight, rounding or threshold as a tweak → scores are persisted, so plan it as a data change.
+- Don't gate a mutation on the session object existing → check `session?.user?.id`.
+- Don't add a library when an existing one covers the need → follow the patterns already in the tree.
+- Don't commit `.env` files or secrets → add the variable to `.env.example` and `src/lib/env.ts`.
 
-### Orchestrator + Subagents
-```typescript
-// Orchestrator breaks task → delegates to specialized subagents
-async function orchestrate(task: string) {
-  const plan = await planAgent(task);          // plan: string[]
-  const results = await Promise.all(
-    plan.map((subtask) => codeAgent(subtask))  // parallel execution
-  );
-  return await synthesizeAgent(results);
-}
-```
+## Evidence receipts and merging
 
-### Pipeline (Sequential)
-```typescript
-const pipeline = [
-  (input: string) => researchAgent(input),
-  (input: string) => draftAgent(input),
-  (input: string) => reviewAgent(input),
-  (input: string) => finalizeAgent(input),
-];
+Read this before opening, updating or merging a pull request.
 
-async function runPipeline(task: string) {
-  let state = task;
-  for (const step of pipeline) {
-    state = await step(state);
-  }
-  return state;
-}
-```
+- **Every substantive path a pull request changes needs a covering receipt**: code, tests, docs, config and the lockfile alike. Only receipt files themselves are exempt. Generate receipts with `scripts/create_evidence_receipt.py` from `Quirk-Systems/.github`, after the subject commit has passed its checks.
+- **Merge a receipt-bearing pull request with "Create a merge commit" only.** Squash discards the commit a receipt binds and rebase rewrites its SHA; either one leaves an orphaned receipt that fails Evidence Binding on every later pull request (#177).
+- **Don't re-bind an orphaned receipt to the squash commit** → retire the receipt file. Re-binding attaches a reviewed claim to bytes nobody reviewed under it, which the governance rules forbid.
+- **Dependency pull requests cannot pass Evidence Binding today**: Dependabot writes no receipts and `package.json` and `bun.lock` need coverage (#177).
 
-### Evaluator-Optimizer Loop
-```typescript
-async function evaluatorOptimizer(task: string, maxRounds = 3) {
-  let solution = await generateAgent(task);
+## Permissions
 
-  for (let i = 0; i < maxRounds; i++) {
-    const evaluation = await evaluateAgent(task, solution);
-    if (evaluation.score >= 0.9) break;
-    solution = await improveAgent(task, solution, evaluation.feedback);
-  }
+- **Without asking**: read anything, run the commands above, edit files within the task's scope.
+- **Ask first**: adding a dependency, a schema migration, changing a CI workflow, deleting or retiring receipts, changing scoring arithmetic.
+- **Never**: push to `main`, force-push a shared branch, commit secrets, push a commit made with `--no-verify` (a throwaway local merge in a detached worktree, as `/quirk-fix-ci` does, is fine), squash- or rebase-merge a receipt-bearing pull request.
 
-  return solution;
-}
-```
+## Context Pointers
 
----
-
-## Claude Code as Agent Runtime
-
-This scaffold is designed to work with Claude Code. Claude Code gives you:
-
-- File system tools (Read, Write, Edit, Glob, Grep)
-- Shell execution (Bash)
-- Subagent spawning (Agent tool)
-- Web access (WebSearch, WebFetch)
-- GitHub integration (mcp__github__*)
-
-### Custom Slash Commands
-
-Create `.claude/commands/<name>.md` — Claude executes the prompt on `/name`.
-
-```
-.claude/
-└── commands/
-    ├── ship.md          # lint + test + build + commit + push
-    ├── audit.md         # run security and dependency audit
-    ├── perf.md          # run performance analysis
-    └── scaffold.md      # generate a new component with tests
-```
-
-### CLAUDE.md Layering
-```
-CLAUDE.md                # project-wide rules
-src/CLAUDE.md            # src-specific patterns
-src/lib/CLAUDE.md        # library-specific rules
-src/app/api/CLAUDE.md    # API route conventions
-```
-
----
-
-## MCP Server Setup
-
-MCP (Model Context Protocol) extends Claude with custom tools.
-
-### Adding an MCP Server (claude_desktop_config.json)
-```json
-{
-  "mcpServers": {
-    "my-server": {
-      "command": "node",
-      "args": ["/path/to/mcp-server/index.js"],
-      "env": {
-        "API_KEY": "..."
-      }
-    }
-  }
-}
-```
-
-### Minimal MCP Server (TypeScript)
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-
-const server = new Server({ name: "my-server", version: "1.0.0" });
-
-server.setRequestHandler("tools/list", async () => ({
-  tools: [
-    {
-      name: "get_weather",
-      description: "Get current weather for a city",
-      inputSchema: {
-        type: "object",
-        properties: { city: { type: "string" } },
-        required: ["city"],
-      },
-    },
-  ],
-}));
-
-server.setRequestHandler("tools/call", async (req) => {
-  const { name, arguments: args } = req.params;
-  if (name === "get_weather") {
-    // fetch weather...
-    return { content: [{ type: "text", text: `Sunny in ${args.city}` }] };
-  }
-});
-
-await server.connect(new StdioServerTransport());
-```
-
----
-
-## Error Handling in Agents
-
-```typescript
-// Wrap tool execution with structured error reporting
-async function safeTool(name: string, fn: () => Promise<unknown>) {
-  try {
-    return { success: true, result: await fn() };
-  } catch (err) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : String(err),
-      tool: name,
-    };
-  }
-}
-
-// Return errors as tool results — let Claude decide how to recover
-{
-  type: "tool_result",
-  tool_use_id: block.id,
-  is_error: true,
-  content: `Tool failed: ${error.message}. You may retry with different parameters.`,
-}
-```
-
----
-
-## Observability
-
-```typescript
-// Trace every agent step
-interface AgentTrace {
-  id: string;
-  task: string;
-  steps: AgentStep[];
-  duration_ms: number;
-  total_tokens: number;
-}
-
-interface AgentStep {
-  turn: number;
-  tools_called: string[];
-  input_tokens: number;
-  output_tokens: number;
-  stop_reason: string;
-}
-```
-
----
-
-## Guardrails
-
-```typescript
-const GUARDRAILS = {
-  maxTurns: 20,           // prevent infinite loops
-  maxTokensTotal: 100_000, // cost control
-  timeoutMs: 120_000,      // 2 min wall clock
-  allowedTools: new Set(["read_file", "search_code"]), // allowlist
-};
-
-// Check before each tool execution
-function checkGuardrails(state: AgentState) {
-  if (state.turns >= GUARDRAILS.maxTurns) throw new Error("Max turns exceeded");
-  if (state.tokens >= GUARDRAILS.maxTokensTotal) throw new Error("Token budget exceeded");
-  if (Date.now() - state.startTime > GUARDRAILS.timeoutMs) throw new Error("Timeout");
-}
-```
-
----
-
-## Model Selection for Agents
-
-| Task | Model | Why |
-|------|-------|-----|
-| Complex reasoning, planning | claude-opus-4-6 | Best judgment |
-| Code generation, tool use | claude-sonnet-4-6 | Speed + quality balance |
-| Simple extraction, classification | claude-haiku-4-5 | Fast + cheap |
-| Subagent tasks | claude-sonnet-4-6 | Reliable tool use |
-
----
-
-## Resources
-
-- [Anthropic Agent Docs](https://docs.anthropic.com/en/docs/build-with-claude/agents)
-- [MCP Spec](https://modelcontextprotocol.io)
-- [Claude Code Docs](https://docs.anthropic.com/en/docs/claude-code)
-- [Anthropic Cookbook — Agents](https://github.com/anthropics/anthropic-cookbook/tree/main/agents)
+- Working on offers, scoring, Goldilocks, the registry schema or claim/retire routes: read `.claude/rules/quirk-invariants.md` first. Its rules are correctness properties, not style.
+- Touching Stripe, Resend, media storage, the AI layer or PostHog: read `.claude/rules/integrations.md` for the lazy-client pattern and each integration's contract.
+- Working on UI or the Design Tribunal: read `.claude/rules/design-system.md`.
+- Building an agent or choosing a Claude model: read `docs/recommendations/ai/AGENT_PATTERNS.md` and `docs/recommendations/ai/MODEL_SELECTION.md`.
+- Planning a feature or a release: read `PROJECT.md` for the PRD, ADR and release templates.
+- Updating dependencies: majors on peer-coupled packages (zod, t3-env, `@hookform/resolvers`, next-auth) are pinned in `.github/dependabot.yml` and land only through coordinated migrations; `bun run deps:audit` produces the ranked report.
+- Everything else: `docs/recommendations/INDEX.md` indexes the recommendation docs.

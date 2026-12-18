@@ -55,6 +55,13 @@ update reintroduces the race the conditional update exists to close: two
 claimants can both read `open` and both write. `getOffer()` may be used to
 choose the error _message_, never to decide whether the mutation is allowed.
 
+The claim route is idempotent for the winner. When `claimOffer()` returns
+`null`, the route re-reads the offer, and if it is already claimed by the
+caller it returns 200 with the offer: a retry after a lost response, or a second
+tab, must not tell the owner they lost. Only a different claimant gets the 409.
+Retiring is a curatorial pull-back for open offers only; a claimed one-of-one
+already belongs to someone.
+
 ## An asset can be minted exactly once, ever
 
 `quirk_offers.asset_id` carries a unique constraint. `mintOffer()` relies on it
@@ -65,7 +72,9 @@ type is only the reporting. Do not drop it in a migration.
 ## Goldilocks gates automatic minting, not human minting
 
 `readGoldilocks()` is pure and deterministic: the same score profile always
-produces the same verdict. It gates the auto-mint inside `promoteRun()`
+produces the same verdict — `too_cold` (nobody would claim it), `too_hot`
+(hold for human curation) or `just_right`. Only `just_right` auto-mints. It
+gates the auto-mint inside `promoteRun()`
 (`src/lib/quirk/experiments.ts`) only. `POST /api/offers` deliberately bypasses
 it — heuristics drive, humans overrule.
 
