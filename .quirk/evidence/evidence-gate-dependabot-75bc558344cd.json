@@ -1,0 +1,53 @@
+{
+  "schema_version": "evidence-receipt.v1",
+  "receipt_id": "qreceipt.evidence-gate-dependabot.75bc558344cd",
+  "repository": "Quirk-Systems/project-scaffold",
+  "status": "verified",
+  "subject": {
+    "base_commit": "71454ff581c9c5b3b96aa530897b4dc16383957a",
+    "commit": "75bc558344cdd402523d402ff9816fc115cf1ba0",
+    "changed_paths": [
+      ".github/workflows/evidence-binding.yml"
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "qclaim.evidence-gate-dependabot.75bc558344cd",
+      "claim_type": "governance",
+      "authority_effect": "none",
+      "statement": "The Evidence Binding caller job runs unless Dependabot both opened the pull request and triggered the run, so Dependabot's own manifest and lockfile bumps no longer fail for lack of a receipt they cannot write (issue #177, cause 2). A push to a Dependabot branch by any other actor still runs the full gate. The pinned validator (Quirk-Systems/.github@ed2f2ff7caacdb7a148ac9811dce1e7cce48a7c8), contents: read, and the absence of inputs and secrets are unchanged. The skip behaviour on hosted GitHub Actions is not established by this receipt. Owner review is not established.",
+      "evidence_paths": [
+        ".github/workflows/evidence-binding.yml"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".github/workflows/evidence-binding.yml",
+      "state": "present",
+      "git_blob": "72d2892daac352e4d00177a8953fb8053b502dca",
+      "sha256": "sha256:52f4a1c09c34429be9511c4c005517d3bad45bf86d3468360156c73d641ebd58"
+    }
+  ],
+  "verification": {
+    "commands": [
+      {
+        "command": "python3 -c \"import yaml; d=yaml.safe_load(open('.github/workflows/evidence-binding.yml')); assert d['jobs']['validate']['if'] == \\\"github.event.pull_request.user.login != 'dependabot[bot]' || github.actor != 'dependabot[bot]'\\\"\"",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "test \"$(sed -n 's/^[[:space:]]*uses: Quirk-Systems\\/.github\\/.github\\/workflows\\/reusable-evidence-binding.yml@\\([0-9a-f]*\\).*/\\1/p' .github/workflows/evidence-binding.yml)\" = \"ed2f2ff7caacdb7a148ac9811dce1e7cce48a7c8\"",
+        "result": "pass",
+        "exit_code": 0
+      }
+    ],
+    "verified_at": "2026-12-18T19:50:46Z"
+  },
+  "authority": {
+    "admission_effect": "none",
+    "authority_ref": null
+  },
+  "correction": null,
+  "receipt_sha256": "sha256:49277e54a096c9ac180e8d3e32f041355f85f748ed6b7bbfe5d54504d1f33a1e"
+}
