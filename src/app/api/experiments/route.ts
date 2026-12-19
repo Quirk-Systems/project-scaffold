@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createExperiment, listExperiments } from "@/lib/quirk/experiments";
 import { parseBody, serverError } from "@/lib/quirk/http";
 import { experimentTypeEnum } from "@/lib/db/schema";
+import { requireUser } from "@/lib/quirk/require-user";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const user = await requireUser("create experiments");
+  if (!user.ok) return user.response;
+
   const parsed = await parseBody(request, createSchema);
   if (!parsed.ok) return parsed.response;
 

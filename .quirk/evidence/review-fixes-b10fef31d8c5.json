@@ -1,0 +1,354 @@
+{
+  "schema_version": "evidence-receipt.v1",
+  "receipt_id": "qreceipt.review-fixes.b10fef31d8c5",
+  "repository": "Quirk-Systems/project-scaffold",
+  "status": "verified",
+  "subject": {
+    "base_commit": "7d91edfb604a8082cb9016a445cb84d7bd182594",
+    "commit": "b10fef31d8c55deb38d7eacfabca54724a559b92",
+    "changed_paths": [
+      ".claude/rules/integrations.md",
+      ".claude/rules/quirk-invariants.md",
+      ".dockerignore",
+      ".github/workflows/ci.yml",
+      ".quirk/evidence/docker-ignore-scripts-0f3545b6a2ba.json",
+      ".quirk/evidence/hardening-13b7a42945df.json",
+      ".quirk/evidence/opus-5-5-container-c44365c5fc50.json",
+      ".quirk/evidence/pitch-extract-c0653327ad02.json",
+      "CLAUDE.md",
+      "Dockerfile",
+      "compose.yaml",
+      "next.config.ts",
+      "package.json",
+      "src/__tests__/ci-workflow.test.ts",
+      "src/app/api/assets/[id]/annotations/route.ts",
+      "src/app/api/assets/[id]/mutate/route.ts",
+      "src/app/api/assets/capture/route.ts",
+      "src/app/api/assets/diff/route.ts",
+      "src/app/api/assets/upload/route.ts",
+      "src/app/api/experiments/route.ts",
+      "src/app/api/mutation-auth.test.ts",
+      "src/app/api/offers/[id]/claim/route.ts",
+      "src/app/api/offers/[id]/retire/route.ts",
+      "src/app/api/offers/route.ts",
+      "src/app/api/pipelines/route.ts",
+      "src/app/api/pipelines/run/route.ts",
+      "src/app/api/runs/[id]/route.ts",
+      "src/lib/ai/client.ts",
+      "src/lib/ai/compose.ts",
+      "src/lib/ai/generate.test.ts",
+      "src/lib/ai/generate.ts",
+      "src/lib/ai/index.ts",
+      "src/lib/db/search.db.test.ts",
+      "src/lib/db/search.test.ts",
+      "src/lib/db/search.ts",
+      "src/lib/db/testing/database.ts",
+      "src/lib/quirk/offers.db.test.ts",
+      "src/lib/quirk/offers.test.ts",
+      "src/lib/quirk/offers.ts",
+      "src/lib/quirk/require-user.test.ts",
+      "src/lib/quirk/require-user.ts",
+      "vitest.config.ts",
+      "vitest.db.config.ts"
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "qclaim.review-fixes.b10fef31d8c5",
+      "claim_type": "evidence",
+      "authority_effect": "none",
+      "statement": "searchAssets resolves pgvector support before opening its transaction, so it never waits for a second pooled connection while holding one; an ordering test fails on the previous code. A model_context_window_exceeded stop now raises IncompleteGenerationError from generateText and streamText. New test modules import through @/. bun run validate exits 0 (395 tests); the real-database tests pass (5) on the digest-pinned pgvector image.",
+      "evidence_paths": [
+        ".claude/rules/integrations.md",
+        "src/lib/ai/generate.test.ts",
+        "src/lib/ai/generate.ts",
+        "src/lib/db/search.db.test.ts",
+        "src/lib/db/search.test.ts",
+        "src/lib/db/search.ts",
+        "src/lib/quirk/offers.db.test.ts",
+        "src/lib/quirk/require-user.test.ts"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".claude/rules/integrations.md",
+      "state": "present",
+      "git_blob": "d1fd3d1b91ec6bf8ca24f1f995624a6bedb9d16c",
+      "sha256": "sha256:6f2e75efdecd8d171126dd03310e668900d5c297f3676e2e556da5d4c0900757"
+    },
+    {
+      "path": ".claude/rules/quirk-invariants.md",
+      "state": "present",
+      "git_blob": "d335a6e46c39cbb3ac00788f6f4b596cee760ba4",
+      "sha256": "sha256:bc4b7ab945c598a39ca5c01ac81aaeabac809542a5e7f9ab443f3ba4e76994d4"
+    },
+    {
+      "path": ".dockerignore",
+      "state": "present",
+      "git_blob": "4699458bf9eb44bac771f73a35295a72a9802c8e",
+      "sha256": "sha256:2112b27524c8a16e79094bc37cf2dc7c87df191d46d46d4c904015b69630ef22"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "state": "present",
+      "git_blob": "57474f4387fed1fb508f2aabd89a47698f303c87",
+      "sha256": "sha256:c8e118322b109c3eefa84d2f70e396e1a1402325b4bd71cf8e01569647d35e13"
+    },
+    {
+      "path": ".quirk/evidence/docker-ignore-scripts-0f3545b6a2ba.json",
+      "state": "present",
+      "git_blob": "f2d06b07c725bd3b6c30e65873d80f314ededeb5",
+      "sha256": "sha256:668a9d075c084656e58ef70a87fc3ca1c310c6393f5ac4d5d308656acddb439c"
+    },
+    {
+      "path": ".quirk/evidence/hardening-13b7a42945df.json",
+      "state": "present",
+      "git_blob": "d98c6e4968e24ff4c826311269c94c3f519ff807",
+      "sha256": "sha256:3c50e07c778d087ab8bc89cf04a0f5fcd8a4c8a64ae5f922c580718cae3cbd92"
+    },
+    {
+      "path": ".quirk/evidence/opus-5-5-container-c44365c5fc50.json",
+      "state": "present",
+      "git_blob": "d7dae7e24ae0836a36a965f1650c8a24fb7e0b43",
+      "sha256": "sha256:1b3ae06d889d75846b0c966e1822a850f647fcb84fe74e7bb1bdb0d8dd41a196"
+    },
+    {
+      "path": ".quirk/evidence/pitch-extract-c0653327ad02.json",
+      "state": "present",
+      "git_blob": "825ef1e3aba1a3e94e0c82ff61162a7b732d8278",
+      "sha256": "sha256:f80d27d324ef9673175f7dc36128203ea8c0464d77bfa34f2758614fd2deb6ba"
+    },
+    {
+      "path": "CLAUDE.md",
+      "state": "present",
+      "git_blob": "6c004a2376bdba2183b44150d8ff792b2392a2ce",
+      "sha256": "sha256:3ad77e8ec744ec1fc7386db117eff30d188771ab69bd42034acbcf39d953bbac"
+    },
+    {
+      "path": "Dockerfile",
+      "state": "present",
+      "git_blob": "e23b45121dcae87ebe6c15f8d6d83fb361501e07",
+      "sha256": "sha256:b8aecf1f5f9d3713aacb0ce25608b700a4394197f7752a144cc41cc9498b07b1"
+    },
+    {
+      "path": "compose.yaml",
+      "state": "present",
+      "git_blob": "d8853ae1ec38034ed5fb60afa05e44d0935ed2da",
+      "sha256": "sha256:7336a0755d6446e524cc1342772b74284e45fba38496a1a7a3ffdb330c90f326"
+    },
+    {
+      "path": "next.config.ts",
+      "state": "present",
+      "git_blob": "328264886cfc7c4d75654744b68b732b97cfef7a",
+      "sha256": "sha256:d87f371a127dfe894b93391deed217f321ef99a98baddea5d17d860e00adf3b4"
+    },
+    {
+      "path": "package.json",
+      "state": "present",
+      "git_blob": "0380326b5edc06f7065b6b7c44cf3c2cd7a0029b",
+      "sha256": "sha256:7918a2a7c8af8177982626b1ca5d2521deac45cc9e808094636ca57ffe46c61f"
+    },
+    {
+      "path": "src/__tests__/ci-workflow.test.ts",
+      "state": "present",
+      "git_blob": "26fd0fe5188764f4e624b9af7b8ddb22fe4dd992",
+      "sha256": "sha256:d97d594af702e7c549540888ef15b892c96c45b562fe65e6c185dd9771f5a3a2"
+    },
+    {
+      "path": "src/app/api/assets/[id]/annotations/route.ts",
+      "state": "present",
+      "git_blob": "086e3f681f6a39dfa04d86754a908713ba0ded6c",
+      "sha256": "sha256:a74c8faecfc141fba5f78cdce3e28e364d8c77d22fdc4438be1a9cf1ef0c3ccf"
+    },
+    {
+      "path": "src/app/api/assets/[id]/mutate/route.ts",
+      "state": "present",
+      "git_blob": "04bd3a88e58909cac5acdc3002c18b7f5b8a33de",
+      "sha256": "sha256:97886ee08380335065afa07ab51016cfd21082b6c6ea975a5fc41eed0b6d2fc8"
+    },
+    {
+      "path": "src/app/api/assets/capture/route.ts",
+      "state": "present",
+      "git_blob": "9b110bccc3d58d35c0940d601f19ae769b6adc2e",
+      "sha256": "sha256:831a99bc2780c25003eb7004313eb0bd84d63bdb7075324e155556231c55061f"
+    },
+    {
+      "path": "src/app/api/assets/diff/route.ts",
+      "state": "present",
+      "git_blob": "7dccc5fa634df6547645f0fc774d9499d622de94",
+      "sha256": "sha256:4333933c04d825adfde6ba2aab70af6289f13a8d6fe643329a6c2603434a634e"
+    },
+    {
+      "path": "src/app/api/assets/upload/route.ts",
+      "state": "present",
+      "git_blob": "c5011abe0202d221debb2017163df1974a162ec8",
+      "sha256": "sha256:f8146cfdcc4587362be281bfc837978530b627787762276425e39e919985d81a"
+    },
+    {
+      "path": "src/app/api/experiments/route.ts",
+      "state": "present",
+      "git_blob": "8900279c25c5cc347aba8b0c704f7a7f16a77ae6",
+      "sha256": "sha256:6e4ae1562f8cd2ce63d0d00a37f435ff2aa6481498903d1e7c7025558594a50e"
+    },
+    {
+      "path": "src/app/api/mutation-auth.test.ts",
+      "state": "present",
+      "git_blob": "4da6745a07d556a84ffe56e1b5f63acde6d2b111",
+      "sha256": "sha256:aa92cbeca23fc1917c8f2c968a2954573907abc06b88b950135e18900a2c9b7d"
+    },
+    {
+      "path": "src/app/api/offers/[id]/claim/route.ts",
+      "state": "present",
+      "git_blob": "c176c721afb0d45b63bf7923f0547731ce903731",
+      "sha256": "sha256:97d888eb1c23f2bee92f12516d3c0059d166fc9feb51958223426be0f84983a6"
+    },
+    {
+      "path": "src/app/api/offers/[id]/retire/route.ts",
+      "state": "present",
+      "git_blob": "acd13477d4a8f2badfbfd95b9b420bb2dfc1e973",
+      "sha256": "sha256:93f30cd7b86051328a3559706e6c121dde00b890b4388539707968442c534329"
+    },
+    {
+      "path": "src/app/api/offers/route.ts",
+      "state": "present",
+      "git_blob": "20b8cf8e150a839d376780372db77bb18a323754",
+      "sha256": "sha256:9a11e5823143a9bad9edbbb60b556aa421a37973986478f67518993e32c7b55c"
+    },
+    {
+      "path": "src/app/api/pipelines/route.ts",
+      "state": "present",
+      "git_blob": "2a7d4e87446a6ed95a39f29d0c04fbf1aae41411",
+      "sha256": "sha256:668731d5a72acf175b51303c362f97b3c9273d96438b7b946599c81cc1562248"
+    },
+    {
+      "path": "src/app/api/pipelines/run/route.ts",
+      "state": "present",
+      "git_blob": "40ab5154542f3f57f6ec512a06dd86c5976fb86f",
+      "sha256": "sha256:c154f2948690ba1cc75232b2ab7e59796ddf2ec505df720655a83495d463ce7b"
+    },
+    {
+      "path": "src/app/api/runs/[id]/route.ts",
+      "state": "present",
+      "git_blob": "876ceaf975f211c48f5627ee42619cd58fcd8ccd",
+      "sha256": "sha256:ba4730f134450d65b422df9c817f386cb3c4e66eb6c821964bb4bdeee673d860"
+    },
+    {
+      "path": "src/lib/ai/client.ts",
+      "state": "present",
+      "git_blob": "17c36113176394b6476821390582c8541a93060e",
+      "sha256": "sha256:f00957169288e2e1a1b747d377b5a635ddaf354213b6accda9dd7fbe2bbf7d83"
+    },
+    {
+      "path": "src/lib/ai/compose.ts",
+      "state": "present",
+      "git_blob": "0afcaf3e99cfd0ca6e4c976f9d917f3d08978226",
+      "sha256": "sha256:4dcf73fff98aef36dc57bfbabbeb2dfaf89f6ea7268b844b155cebb604360672"
+    },
+    {
+      "path": "src/lib/ai/generate.test.ts",
+      "state": "present",
+      "git_blob": "e23eaea8a732fb6b9df4641100f81de603eded30",
+      "sha256": "sha256:0e0c1c1fafa339312486b30656812d693497ce73bc8e2faafaba7abb1563ea0a"
+    },
+    {
+      "path": "src/lib/ai/generate.ts",
+      "state": "present",
+      "git_blob": "5360ceb2dd13fd53388395ec2a6753f2e8b0eb64",
+      "sha256": "sha256:e0ba8931b196509d9fcf1192f34e2fe697b017b25181f3b7a2e03c397a9ef22c"
+    },
+    {
+      "path": "src/lib/ai/index.ts",
+      "state": "present",
+      "git_blob": "736becb7ca31279a9607f6e90aab1297c57738f7",
+      "sha256": "sha256:efd3df14784159b90562aa874c98b6dc25944be5ac96de7b8c1cab0073d2e53b"
+    },
+    {
+      "path": "src/lib/db/search.db.test.ts",
+      "state": "present",
+      "git_blob": "fa8c45240697dee9054564a2dfa40a5a21e06abf",
+      "sha256": "sha256:41ab07697d051773ead9d6a8baea453d994ee23089b231c22c724cf8eb110392"
+    },
+    {
+      "path": "src/lib/db/search.test.ts",
+      "state": "present",
+      "git_blob": "8318b6a9a5e6d06a8be2a8ca9c388df12bd17591",
+      "sha256": "sha256:0ad36eacb55e73139b6e976048448b6455f8147f2f8729eac48964e16a2b7dbb"
+    },
+    {
+      "path": "src/lib/db/search.ts",
+      "state": "present",
+      "git_blob": "fa23cbb914ee83093bdd6481575b5cdc2967973b",
+      "sha256": "sha256:5fec09e9bc9f4209feb846b9ce571e1ae09d1e33a6d7d62f2216efe0c9629ef9"
+    },
+    {
+      "path": "src/lib/db/testing/database.ts",
+      "state": "present",
+      "git_blob": "18f970ea77932940e423bc4e339c427ea0f84fe5",
+      "sha256": "sha256:bbdb36fc89546f2b333e25f378bb38c645d045ba566b27f909d6023031a66297"
+    },
+    {
+      "path": "src/lib/quirk/offers.db.test.ts",
+      "state": "present",
+      "git_blob": "2ef3ed7fa7aef4a196d41da3cda5e1d999fa39e2",
+      "sha256": "sha256:71b8cd3bc184e26027c334098c0e35526e8785a8d89ecb4addc152140c1a85ba"
+    },
+    {
+      "path": "src/lib/quirk/offers.test.ts",
+      "state": "present",
+      "git_blob": "be40b779d38784c320a66459f28035959fd250fa",
+      "sha256": "sha256:79e354ecb1e7990ea0c935287ed4a478160e0f8c4ec37db6727b8bf742913e24"
+    },
+    {
+      "path": "src/lib/quirk/offers.ts",
+      "state": "present",
+      "git_blob": "ca0ee9ad4865e4dd4cbdb986b26e4c000dad3732",
+      "sha256": "sha256:59130a3d969d435bee0d23b83fb73d99484c89b837ea173a1434e36437f03a5e"
+    },
+    {
+      "path": "src/lib/quirk/require-user.test.ts",
+      "state": "present",
+      "git_blob": "25989ed513e8f89e36d187b4829526209e465677",
+      "sha256": "sha256:1cf564e690632352967f222571b414807a03ddc8c51d637310bd5f1559cf3c1a"
+    },
+    {
+      "path": "src/lib/quirk/require-user.ts",
+      "state": "present",
+      "git_blob": "ed865782238a4f082460a6026485b391ecd35ce0",
+      "sha256": "sha256:0db44deedcaad49d5b6a3787b8beaa99cacf427a5a19f583a8f3788b7981f576"
+    },
+    {
+      "path": "vitest.config.ts",
+      "state": "present",
+      "git_blob": "24ac5d69e8c751451fcbcbaac986d0cb1c24d1d3",
+      "sha256": "sha256:93fabd6ee7a677ad114f1117e19141ed1e2dea8cef0377a1d6c994fc900146a6"
+    },
+    {
+      "path": "vitest.db.config.ts",
+      "state": "present",
+      "git_blob": "fff3bc6297690ac0d2217721ba141df27f898434",
+      "sha256": "sha256:7ef6db0e344c237030b7a8fa13f0be3d0a63bd02e93f43d5b8c5600f20134e6e"
+    }
+  ],
+  "verification": {
+    "commands": [
+      {
+        "command": "bun run validate",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "TEST_DATABASE_URL=<pgvector@sha256:be400b50> bun run test:db",
+        "result": "pass",
+        "exit_code": 0
+      }
+    ],
+    "verified_at": "2026-12-19T13:28:43Z"
+  },
+  "authority": {
+    "admission_effect": "none",
+    "authority_ref": null
+  },
+  "correction": null,
+  "receipt_sha256": "sha256:e495d0b2dfb1494094a29843ee53a8e666802c4c25d729276fbc279c5df2fec5"
+}

@@ -81,14 +81,19 @@ Goldilocks band. Treat it as a data change with a plan, not a tuning tweak.
 
 ## Authenticated mutations fail closed
 
-Claim and retire are auth-gated through `auth()`. Check `session?.user?.id`,
-not the truthiness of the session wrapper: Auth.js has shipped an advisory in
-exactly that shape, where a configuration error populated the session object
-and existence-based checks passed anyway.
+Every app mutation route starts with `requireUser()` (`src/lib/quirk/require-user.ts`).
+It checks `session?.user?.id`, not the truthiness of the session wrapper:
+Auth.js has shipped an advisory in exactly that shape, where a configuration
+error populated the session object and existence-based checks passed anyway.
 
-What is enforced today is that a _missing_ session is a 401 and never falls
-through to the mutation. A session that _throws_ is not: `await auth()` sits
-outside the `try` in both routes, so a provider or configuration failure
-surfaces as a 500 from Next rather than a 401. That is a gap in the response
-contract, not a property to rely on — if you move that call inside the `try`,
-map the failure deliberately rather than letting it land in `serverError`.
+Both failure directions are a 401 that never reaches the mutation: a missing
+session, and a session lookup that throws (a provider or configuration
+failure), which used to surface as a 500 from Next. The gate runs before body
+parsing, so an anonymous caller cannot spend embedding, storage, or model
+quota.
+
+Two routes are exempt on purpose, each held by a stronger check: the Stripe
+webhook (signature verification) and run promotion (an independently signed
+authority grant, Never #0001). `src/app/api/mutation-auth.test.ts` walks every
+route file and fails on any other mutation handler that answers an anonymous
+request with anything but 401, so a new route cannot ship ungated by accident.
