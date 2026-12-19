@@ -89,7 +89,9 @@ jobs:
       contents: read
     services:
       postgres:
-        image: postgres:16-alpine
+        # pgvector, pinned by digest: the migrations enable `vector` and the
+        # database tests exercise a real HNSW index. Same image as compose.yaml.
+        image: pgvector/pgvector:0.8.3-pg17-bookworm@sha256:be400b50812ab2cc908ed78593fda2e51e3b45fe774fa637f1c7b16e68531d95
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -157,6 +159,14 @@ jobs:
       - name: Install all browsers and OS dependencies (cache miss)
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: bunx playwright install --with-deps
+
+      - name: Database integration tests
+        # src/**/*.db.test.ts against the service database: HNSW recall under
+        # a filter, and the one-of-one under concurrent claims and mints.
+        run: bun run test:db
+        env:
+          SKIP_ENV_VALIDATION: "1"
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
 
       - name: End-to-end tests
         run: bun run test:e2e --workers=2

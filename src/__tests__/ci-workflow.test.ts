@@ -249,6 +249,10 @@ describe("CI workflow contract", () => {
     expect(test.if).toBeUndefined();
     expect(e2e.steps.indexOf(test)).toBeGreaterThan(e2e.steps.indexOf(miss));
     expect(test.env?.SKIP_ENV_VALIDATION).toBe("1");
+    const dbTests = find(e2e, (step) => step.run === "bun run test:db");
+    expect(dbTests.if).toBeUndefined();
+    expect(e2e.steps.indexOf(dbTests)).toBeLessThan(e2e.steps.indexOf(test));
+    expect(new URL(dbTests.env!.TEST_DATABASE_URL).hostname).toBe("localhost");
     const database = new URL(test.env!.DATABASE_URL);
     expect(database.protocol).toBe("postgres:");
     expect(database.hostname).toBe("localhost");
@@ -256,10 +260,11 @@ describe("CI workflow contract", () => {
     expect(database.pathname).toBe("/postgres");
   });
 
-  it("retains the healthchecked PostgreSQL service and failure reports", () => {
+  it("retains the digest-pinned pgvector service and failure reports", () => {
     expect(e2e.services).toEqual({
       postgres: {
-        image: "postgres:16-alpine",
+        image:
+          "pgvector/pgvector:0.8.3-pg17-bookworm@sha256:be400b50812ab2cc908ed78593fda2e51e3b45fe774fa637f1c7b16e68531d95",
         env: {
           POSTGRES_USER: "postgres",
           POSTGRES_PASSWORD: "postgres",
