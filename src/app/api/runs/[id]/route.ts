@@ -3,6 +3,7 @@ import { z } from "zod";
 import { scoreRun } from "@/lib/quirk/experiments";
 import { notFound, parseBody, serverError } from "@/lib/quirk/http";
 import { runOutcomeEnum } from "@/lib/db/schema";
+import { requireUser } from "@/lib/quirk/require-user";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,9 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const user = await requireUser("update runs");
+  if (!user.ok) return user.response;
+
   const { id } = await params;
   const parsed = await parseBody(request, scoreSchema);
   if (!parsed.ok) return parsed.response;

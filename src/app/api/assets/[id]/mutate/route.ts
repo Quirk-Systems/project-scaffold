@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { mutateAsset } from "@/lib/quirk/assets";
 import { notFound, parseBody, serverError } from "@/lib/quirk/http";
+import { requireUser } from "@/lib/quirk/require-user";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,9 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const user = await requireUser("change assets");
+  if (!user.ok) return user.response;
+
   const { id } = await params;
   const parsed = await parseBody(request, mutateSchema);
   if (!parsed.ok) return parsed.response;

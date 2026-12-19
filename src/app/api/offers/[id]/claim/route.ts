@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { requireUser } from "@/lib/quirk/require-user";
 import { claimOffer, getOffer } from "@/lib/quirk/offers";
 import { notFound, serverError } from "@/lib/quirk/http";
 
@@ -13,13 +13,8 @@ export async function POST(
 ) {
   const { id } = await params;
 
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json(
-      { error: "Sign in to claim an offer" },
-      { status: 401 },
-    );
-  }
+  const user = await requireUser("claim an offer");
+  if (!user.ok) return user.response;
 
   try {
     const existing = await getOffer(id);
@@ -27,16 +22,13 @@ export async function POST(
 
     const claimed = await claimOffer({
       offerId: id,
-      userId: session.user.id,
+      userId: user.userId,
     });
     if (!claimed) {
       // Idempotent for the owner: a retry after a lost response, or a second
       // tab of the user who already holds it, gets their offer back.
       const current = await getOffer(id);
-      if (
-        current?.status === "claimed" &&
-        current.claimedBy === session.user.id
-      ) {
+      if (current?.status === "claimed" && current.claimedBy === user.userId) {
         return NextResponse.json({ offer: current });
       }
       return NextResponse.json(
