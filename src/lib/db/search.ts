@@ -133,6 +133,34 @@ export function normalizeSearchParams(
   };
 }
 
+/**
+ * Whether the installed pgvector has `hnsw.iterative_scan` (0.8+). Older
+ * versions reserve the `hnsw.` prefix and reject unknown settings, so the
+ * setting is only sent where it exists. Resolved once per process.
+ */
+let iterativeScanSupport: Promise<boolean> | undefined;
+export function supportsIterativeScan(): Promise<boolean> {
+  iterativeScanSupport ??= db
+    .execute<{ extversion: string | null }>(
+      sql`select extversion from pg_extension where extname = 'vector'`,
+    )
+    .then((rows) => pgvectorHasIterativeScan(rows[0]?.extversion ?? null))
+    .catch((error: unknown) => {
+      // Do not cache a transient failure as "unsupported".
+      iterativeScanSupport = undefined;
+      throw error;
+    });
+  return iterativeScanSupport;
+}
+
+/** Pure version check, exported for unit tests. */
+export function pgvectorHasIterativeScan(version: string | null): boolean {
+  if (!version) return false;
+  const [major, minor] = version.split(".").map((part) => Number(part));
+  if (!Number.isFinite(major) || !Number.isFinite(minor)) return false;
+  return major > 0 || minor >= 8;
+}
+
 /** Escape LIKE/ILIKE wildcards so user text is matched literally. */
 function escapeLike(input: string): string {
   return input.replace(/[\\%_]/g, (char) => `\\${char}`);
@@ -208,13 +236,29 @@ export async function searchAssets(
 
     const where = conditions.length > 0 ? and(...conditions) : undefined;
 
-    const rows = await db
-      .select({ asset: quirkAssets, similarity: similarity ?? sql<null>`null` })
-      .from(quirkAssets)
-      .where(where)
-      .orderBy(distance ? asc(distance) : desc(quirkAssets.createdAt))
-      .limit(p.limit)
-      .offset(p.offset);
+    const rows = await db.transaction(async (tx) => {
+      // An HNSW index scan returns only its ef_search nearest candidates and
+      // applies the WHERE clause afterwards, so a selective filter (text, tag,
+      // status) can silently cut a page short, down to zero rows. pgvector 0.8
+      // keeps scanning until the page fills; strict_order keeps exact distance
+      // order. SET LOCAL scopes it to this transaction, which also holds under
+      // a transaction-mode pooler.
+      if (distance && (await supportsIterativeScan())) {
+        await tx.execute(
+          sql`select set_config('hnsw.iterative_scan', 'strict_order', true)`,
+        );
+      }
+      return tx
+        .select({
+          asset: quirkAssets,
+          similarity: similarity ?? sql<null>`null`,
+        })
+        .from(quirkAssets)
+        .where(where)
+        .orderBy(distance ? asc(distance) : desc(quirkAssets.createdAt))
+        .limit(p.limit)
+        .offset(p.offset);
+    });
 
     return rows.map((row) => ({
       asset: row.asset,

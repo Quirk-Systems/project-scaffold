@@ -8,7 +8,8 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/__tests__/setup.ts"],
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
-    exclude: ["node_modules", ".next", "e2e"],
+    // *.db.test.ts need a real database: see vitest.db.config.ts.
+    exclude: ["node_modules", ".next", "e2e", "src/**/*.db.test.ts"],
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],
