@@ -236,6 +236,11 @@ export async function searchAssets(
 
     const where = conditions.length > 0 ? and(...conditions) : undefined;
 
+    // Resolved before the transaction: the lookup uses its own pooled
+    // connection, and a transaction already holding one must never wait on
+    // another, or concurrent first searches can exhaust the pool and stall.
+    const iterativeScan = distance ? await supportsIterativeScan() : false;
+
     const rows = await db.transaction(async (tx) => {
       // An HNSW index scan returns only its ef_search nearest candidates and
       // applies the WHERE clause afterwards, so a selective filter (text, tag,
@@ -243,7 +248,7 @@ export async function searchAssets(
       // keeps scanning until the page fills; strict_order keeps exact distance
       // order. SET LOCAL scopes it to this transaction, which also holds under
       // a transaction-mode pooler.
-      if (distance && (await supportsIterativeScan())) {
+      if (iterativeScan) {
         await tx.execute(
           sql`select set_config('hnsw.iterative_scan', 'strict_order', true)`,
         );

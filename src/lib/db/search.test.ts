@@ -266,3 +266,38 @@ describe("searchAssets iterative scan", () => {
     );
   });
 });
+
+describe("searchAssets connection use", () => {
+  // The pgvector version lookup takes its own pooled connection. Run inside an
+  // open transaction, concurrent first searches could hold every connection
+  // while waiting for one more, and the pool would stall.
+  it("resolves pgvector support before opening the transaction", async () => {
+    vi.resetModules();
+    const events: string[] = [];
+    vi.mocked(dbMock.execute).mockImplementation(async () => {
+      events.push("execute");
+      return [{ extversion: "0.8.3" }];
+    });
+    vi.mocked(dbMock.transaction).mockImplementation(
+      async (fn: (tx: typeof dbMock) => unknown) => {
+        events.push("transaction");
+        return fn(dbMock);
+      },
+    );
+    const chain: Record<string, unknown> = {};
+    Object.assign(chain, {
+      from: () => chain,
+      where: () => chain,
+      orderBy: () => chain,
+      limit: () => chain,
+      offset: () => Promise.resolve([]),
+    });
+    vi.mocked(dbMock.select).mockReturnValue(chain);
+    const fresh = await import("@/lib/db/search");
+
+    await fresh.searchAssets({ embedding: embedding(), embeddingModel: MODEL });
+
+    // version lookup, then the transaction, then SET LOCAL inside it
+    expect(events).toEqual(["execute", "transaction", "execute"]);
+  });
+});
