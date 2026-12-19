@@ -4,16 +4,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const create = vi.hoisted(() => vi.fn());
+const stream = vi.hoisted(() => vi.fn());
 
 vi.mock("./client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./client")>()),
-  getAnthropic: () => ({ beta: { messages: { create } } }),
+  getAnthropic: () => ({ beta: { messages: { create, stream } } }),
 }));
 
 import {
   fallbackParams,
   generateText,
   IncompleteGenerationError,
+  streamText,
   thinkingParam,
 } from "./generate";
 
@@ -162,4 +164,54 @@ describe("generateText", () => {
     expect(params).not.toHaveProperty("output_config");
     expect(params).not.toHaveProperty("fallbacks");
   });
+});
+
+describe("streamText", () => {
+  // A fake BetaMessageStream: async-iterable events plus finalMessage().
+  const fakeStream = (texts: string[], stop_reason: string) => ({
+    async *[Symbol.asyncIterator]() {
+      yield { type: "content_block_delta", delta: { type: "thinking_delta" } };
+      for (const text of texts) {
+        yield {
+          type: "content_block_delta",
+          delta: { type: "text_delta", text },
+        };
+      }
+    },
+    finalMessage: async () => ({ stop_reason }),
+  });
+
+  const collect = async (gen: AsyncGenerator<string>) => {
+    const out: string[] = [];
+    for await (const chunk of gen) out.push(chunk);
+    return out;
+  };
+
+  beforeEach(() => {
+    stream.mockReset();
+  });
+
+  it("yields text deltas only and completes on end_turn", async () => {
+    stream.mockReturnValue(fakeStream(["Two ", "sentences."], "end_turn"));
+    await expect(collect(streamText("pitch it"))).resolves.toEqual([
+      "Two ",
+      "sentences.",
+    ]);
+  });
+
+  // The text already yielded is not the whole answer, so the stream must end
+  // in a rejection the caller can act on.
+  it.each(["max_tokens", "refusal"])(
+    "rejects after yielding when the stream stops on %s",
+    async (reason) => {
+      stream.mockReturnValue(fakeStream(["Exactly one "], reason));
+      const seen: string[] = [];
+      const failure = (async () => {
+        for await (const chunk of streamText("pitch it")) seen.push(chunk);
+      })().catch((error) => error);
+      await expect(failure).resolves.toBeInstanceOf(IncompleteGenerationError);
+      await expect(failure).resolves.toMatchObject({ stopReason: reason });
+      expect(seen).toEqual(["Exactly one "]);
+    },
+  );
 });
