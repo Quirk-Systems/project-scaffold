@@ -86,14 +86,19 @@ export function fallbackParams(model: string): {
     : {};
 }
 
+const INCOMPLETE_MESSAGES = {
+  refusal: "the model declined the request, including on its fallback",
+  max_tokens: "the reply hit max_tokens before it finished",
+  model_context_window_exceeded:
+    "the reply filled the model's context window before it finished",
+} as const;
+
+export type IncompleteStopReason = keyof typeof INCOMPLETE_MESSAGES;
+
 /** A reply that was declined, or cut off before it finished. */
 export class IncompleteGenerationError extends Error {
-  constructor(readonly stopReason: "refusal" | "max_tokens") {
-    super(
-      stopReason === "refusal"
-        ? "the model declined the request, including on its fallback"
-        : "the reply hit max_tokens before it finished",
-    );
+  constructor(readonly stopReason: IncompleteStopReason) {
+    super(INCOMPLETE_MESSAGES[stopReason]);
     this.name = "IncompleteGenerationError";
   }
 }
@@ -102,8 +107,8 @@ export class IncompleteGenerationError extends Error {
 function assertComplete({
   stop_reason,
 }: Pick<Anthropic.Beta.Messages.BetaMessage, "stop_reason">): void {
-  if (stop_reason === "refusal" || stop_reason === "max_tokens") {
-    throw new IncompleteGenerationError(stop_reason);
+  if (stop_reason !== null && stop_reason in INCOMPLETE_MESSAGES) {
+    throw new IncompleteGenerationError(stop_reason as IncompleteStopReason);
   }
 }
 

@@ -142,7 +142,7 @@ describe("generateText", () => {
 
   // A truncated reply would otherwise pass for a finished one, and a refusal
   // means the whole fallback chain declined.
-  it.each(["max_tokens", "refusal"])(
+  it.each(["max_tokens", "refusal", "model_context_window_exceeded"])(
     "throws instead of returning text on a %s stop",
     async (reason) => {
       create.mockResolvedValue(
@@ -201,7 +201,7 @@ describe("streamText", () => {
 
   // The text already yielded is not the whole answer, so the stream must end
   // in a rejection the caller can act on.
-  it.each(["max_tokens", "refusal"])(
+  it.each(["max_tokens", "refusal", "model_context_window_exceeded"])(
     "rejects after yielding when the stream stops on %s",
     async (reason) => {
       stream.mockReturnValue(fakeStream(["Exactly one "], reason));
