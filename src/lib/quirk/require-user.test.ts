@@ -5,7 +5,7 @@ const { auth } = vi.hoisted(() => ({ auth: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ auth }));
 vi.mock("@/lib/logger", () => ({ logger: { error: vi.fn() } }));
 
-import { requireUser } from "./require-user";
+import { requireUser } from "@/lib/quirk/require-user";
 
 describe("requireUser", () => {
   beforeEach(() => {

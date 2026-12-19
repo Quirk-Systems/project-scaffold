@@ -10,7 +10,7 @@ const CLAIMANTS = 50;
 
 describe.skipIf(!url)("one-of-one against real Postgres", () => {
   let db: Awaited<ReturnType<typeof resetQuirkSchema>>;
-  let offers: typeof import("./offers");
+  let offers: typeof import("@/lib/quirk/offers");
   let userIds: string[];
 
   beforeAll(async () => {
@@ -18,7 +18,7 @@ describe.skipIf(!url)("one-of-one against real Postgres", () => {
     process.env.SKIP_ENV_VALIDATION = "1";
     delete process.env.ANTHROPIC_API_KEY; // deterministic fallback pitch
     db = await resetQuirkSchema();
-    offers = await import("./offers");
+    offers = await import("@/lib/quirk/offers");
     const rows = await db
       .insert(users)
       .values(

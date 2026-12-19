@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { resetQuirkSchema, testDatabaseUrl } from "./testing/database";
+import { resetQuirkSchema, testDatabaseUrl } from "@/lib/db/testing/database";
 
 // enable_sort/enable_seqscan off force the plan a large table gets: the HNSW
 // index is then the only way to produce distance order. On a few thousand
@@ -17,13 +17,13 @@ const FOREIGN_MATCHING = 30; // needle rows from another embedder
 
 describe.skipIf(!url)("searchAssets on a real HNSW index", () => {
   let db: Awaited<ReturnType<typeof resetQuirkSchema>>;
-  let searchAssets: typeof import("./search").searchAssets;
+  let searchAssets: typeof import("@/lib/db/search").searchAssets;
   let query: number[];
 
   beforeAll(async () => {
     process.env.DATABASE_URL = url!;
     db = await resetQuirkSchema();
-    ({ searchAssets } = await import("./search"));
+    ({ searchAssets } = await import("@/lib/db/search"));
 
     await db.execute(sql`
       insert into quirk_assets (title, asset_type, raw_text, embedding, embedding_model)
