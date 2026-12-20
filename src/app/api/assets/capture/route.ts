@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { captureAsset } from "@/lib/quirk/assets";
 import { parseBody, serverError } from "@/lib/quirk/http";
+import { requireUser } from "@/lib/quirk/require-user";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,9 @@ const captureSchema = z
   });
 
 export async function POST(request: Request) {
+  const user = await requireUser("capture assets");
+  if (!user.ok) return user.response;
+
   const parsed = await parseBody(request, captureSchema);
   if (!parsed.ok) return parsed.response;
 

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { requireUser } from "@/lib/quirk/require-user";
 import { getOffer, retireOffer } from "@/lib/quirk/offers";
 import { notFound, serverError } from "@/lib/quirk/http";
 
@@ -13,13 +13,8 @@ export async function POST(
 ) {
   const { id } = await params;
 
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json(
-      { error: "Sign in to retire an offer" },
-      { status: 401 },
-    );
-  }
+  const user = await requireUser("retire an offer");
+  if (!user.ok) return user.response;
 
   try {
     const existing = await getOffer(id);

@@ -8,6 +8,7 @@ import {
 import { registerNames } from "@/lib/ai";
 import { parseBody, serverError } from "@/lib/quirk/http";
 import { offerStatusEnum } from "@/lib/db/schema";
+import { requireUser } from "@/lib/quirk/require-user";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,9 @@ const mintSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const user = await requireUser("mint offers");
+  if (!user.ok) return user.response;
+
   const parsed = await parseBody(request, mintSchema);
   if (!parsed.ok) return parsed.response;
 
