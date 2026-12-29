@@ -291,19 +291,25 @@ async function agentLoop(task: string, tools: Tool[]) {
   while (true) {
     const response = await client.messages.create({
       model: "claude-sonnet-5-5",
-      max_tokens: 4096,
+      max_tokens: 16000, // thinking is on by default and counts toward this
       tools,
       messages,
     });
 
     messages.push({ role: "assistant", content: response.content });
 
-    if (response.stop_reason === "end_turn") break;
-
     if (response.stop_reason === "tool_use") {
       const toolResults = await executeTools(response.content);
       messages.push({ role: "user", content: toolResults });
+      continue;
     }
+
+    // end_turn is done. Anything else (refusal, max_tokens, ...) must not loop:
+    // the next request would end on this assistant turn and be rejected.
+    if (response.stop_reason !== "end_turn") {
+      throw new Error(`Agent stopped: ${response.stop_reason}`);
+    }
+    break;
   }
 
   return messages;

@@ -62,8 +62,13 @@ async function compressMemory(
 
   const summary = await client.messages.create({
     model: "claude-haiku-5-5",
-    max_tokens: 500,
-    messages: toCompress,
+    max_tokens: 4000, // Haiku 5.5 thinks by default; thinking counts toward this
+    // The history can end on an assistant turn, and current models reject a
+    // request whose last message is the assistant's. Ask for the summary last.
+    messages: [
+      ...toCompress,
+      { role: "user", content: "Summarize the conversation so far." },
+    ],
     system: `Summarize this conversation concisely. Preserve:
       - Decisions made
       - Key facts established
@@ -71,6 +76,10 @@ async function compressMemory(
       - User preferences discovered
       Output as bullet points.`,
   });
+
+  // A summary cut off at the limit would silently replace 40 messages with half
+  // a sentence. Keep the original history instead.
+  if (summary.stop_reason !== "end_turn") return messages;
 
   const summaryMessage: MessageParam = {
     role: "user",

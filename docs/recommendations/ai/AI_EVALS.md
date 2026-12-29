@@ -57,19 +57,25 @@ async function runEval(eval_: Eval, model: string): Promise<EvalResult> {
 
   const response = await client.messages.create({
     model,
-    max_tokens: 1024,
+    // Current models think by default and thinking counts toward max_tokens.
+    max_tokens: 16000,
     messages: [{ role: "user", content: eval_.input }],
   });
 
   const actual = extractText(response.content);
   const latencyMs = Date.now() - start;
 
+  // A truncated or empty answer is an error, not a result: an empty string
+  // would otherwise pass any "must not contain X" check.
+  const usable = response.stop_reason === "end_turn" && actual.trim() !== "";
+
   const passed =
-    typeof eval_.expectedOutput === "function"
+    usable &&
+    (typeof eval_.expectedOutput === "function"
       ? eval_.expectedOutput(actual)
       : eval_.expectedOutput instanceof RegExp
         ? eval_.expectedOutput.test(actual)
-        : actual.includes(eval_.expectedOutput);
+        : actual.includes(eval_.expectedOutput));
 
   return {
     id: eval_.id,
@@ -147,7 +153,9 @@ async function judgeResponse(
 ): Promise<{ score: number; feedback: string }> {
   const evaluation = await client.messages.create({
     model: "claude-opus-5-5", // use best model as judge
-    max_tokens: 512,
+    // Opus 5.5 always thinks, and thinking counts toward max_tokens: leave room
+    // for it, or the JSON below gets cut off mid-object.
+    max_tokens: 16000,
     messages: [
       {
         role: "user",
@@ -172,6 +180,11 @@ Respond as JSON:
     ],
   });
 
+  if (evaluation.stop_reason !== "end_turn") {
+    throw new Error(
+      `Judge stopped early (${evaluation.stop_reason}); no score recorded`,
+    );
+  }
   return JSON.parse(extractText(evaluation.content));
 }
 ```

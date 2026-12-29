@@ -8,12 +8,12 @@
 
 ## Current Claude Models
 
-| Model             | ID                  | Best For                                           | Context | Input / Output per 1M tokens       |
-| ----------------- | ------------------- | -------------------------------------------------- | ------- | ---------------------------------- |
-| Claude Fable 5.2  | `claude-fable-5-2`  | The hardest reasoning and long-horizon agent work  | 1M      | $8 / $40                           |
-| Claude Opus 5.5   | `claude-opus-5-5`   | **The default**: complex reasoning, coding, agents | 1M      | $4 / $20                           |
-| Claude Sonnet 5.5 | `claude-sonnet-5-5` | Everyday coding and agent work at lower cost       | 1M      | $2 / $10                           |
-| Claude Haiku 5.5  | `claude-haiku-5-5`  | Fast extraction, classification, high volume       | 1M      | $0.10 / $0.50 (prompts up to 100K) |
+| Model             | ID                  | Best For                                           | Context | Input / Output per 1M tokens                                |
+| ----------------- | ------------------- | -------------------------------------------------- | ------- | ----------------------------------------------------------- |
+| Claude Fable 5.2  | `claude-fable-5-2`  | The hardest reasoning and long-horizon agent work  | 1M      | $8 / $40                                                    |
+| Claude Opus 5.5   | `claude-opus-5-5`   | **The default**: complex reasoning, coding, agents | 1M      | $4 / $20                                                    |
+| Claude Sonnet 5.5 | `claude-sonnet-5-5` | Everyday coding and agent work at lower cost       | 1M      | $2 / $10                                                    |
+| Claude Haiku 5.5  | `claude-haiku-5-5`  | Fast extraction, classification, high volume       | 1M      | $0.10 / $0.50 up to 100K prompt tokens; $0.50 / $2.50 above |
 
 Use the IDs exactly as written. Current IDs carry no date suffix.
 
@@ -99,10 +99,20 @@ const PRICING = {
   "claude-haiku-5-5": { input: 0.1, output: 0.5 }, // prompts up to 100K tokens
 } as const;
 
+// Haiku 5.5 charges more once a prompt passes 100K input tokens.
+const HAIKU_LONG_PROMPT = {
+  threshold: 100_000,
+  input: 0.5,
+  output: 2.5,
+} as const;
+
 type Model = keyof typeof PRICING;
 
 function estimateCost(inputTokens: number, outputTokens: number, model: Model) {
-  const p = PRICING[model];
+  const p =
+    model === "claude-haiku-5-5" && inputTokens > HAIKU_LONG_PROMPT.threshold
+      ? HAIKU_LONG_PROMPT
+      : PRICING[model];
   const cost = (inputTokens * p.input + outputTokens * p.output) / 1_000_000;
   return `$${cost.toFixed(4)}`;
 }
@@ -175,7 +185,7 @@ const batch = await client.messages.batches.create({
     custom_id: `request-${i}`,
     params: {
       model: "claude-haiku-5-5",
-      max_tokens: 1024,
+      max_tokens: 4000, // Haiku 5.5 thinks by default; thinking counts toward this
       messages: [{ role: "user", content: item.prompt }],
     },
   })),
@@ -190,7 +200,12 @@ while (result.processing_status !== "ended") {
 
 // Retrieve results. They arrive in any order: key them by custom_id, never by position.
 for await (const item of await client.messages.batches.results(batch.id)) {
-  if (item.result.type === "succeeded") {
+  // "succeeded" means the request ran, not that the answer is complete: check
+  // that it ended normally before using it.
+  if (
+    item.result.type === "succeeded" &&
+    item.result.message.stop_reason === "end_turn"
+  ) {
     // process item.result.message
   }
 }

@@ -63,7 +63,7 @@ Read this before opening, updating or merging a pull request.
 - **Every substantive path a pull request changes needs a covering receipt**: code, tests, docs, config and the lockfile alike. Only receipt files themselves are exempt. Generate receipts with `scripts/create_evidence_receipt.py` from `Quirk-Systems/.github`, after the subject commit has passed its checks.
 - **Merge a receipt-bearing pull request with "Create a merge commit" only.** Squash discards the commit a receipt binds and rebase rewrites its SHA; either one leaves an orphaned receipt that fails Evidence Binding on every later pull request (#177).
 - **Don't re-bind an orphaned receipt to the squash commit** → retire the receipt file. Re-binding attaches a reviewed claim to bytes nobody reviewed under it, which the governance rules forbid.
-- **Dependency pull requests cannot pass Evidence Binding today**: Dependabot writes no receipts and `package.json` and `bun.lock` need coverage (#177).
+- **Dependabot pull requests cannot pass Evidence Binding today**: Dependabot writes no receipts, and `package.json` and `bun.lock` need coverage like any other path (#177). A dependency update prepared by hand passes once it carries a receipt.
 
 ## Permissions
 

@@ -202,16 +202,26 @@ When context is long, compress it before adding new information.
 
 ```typescript
 // Instead of sending 40 messages of history
-const compressedContext = await client.messages.create({
+const compressed = await client.messages.create({
   model: "claude-haiku-5-5",
-  max_tokens: 500,
-  messages: [...fullHistory],
+  max_tokens: 4000, // Haiku 5.5 thinks by default; thinking counts toward this
+  // End on a user turn: a completed history ends with the assistant's reply,
+  // and current models reject a request whose last message is the assistant's.
+  messages: [
+    ...fullHistory,
+    { role: "user", content: "Summarize the conversation so far." },
+  ],
   system: `Summarize this conversation in 3-5 bullet points, preserving:
     - decisions made
     - current task state
     - key constraints established
     Output only the summary, no preamble.`,
 });
+
+if (compressed.stop_reason !== "end_turn") {
+  throw new Error(`Summary stopped early (${compressed.stop_reason})`);
+}
+const compressedContext = extractText(compressed.content);
 
 // Then continue with compressed context
 const messages = [

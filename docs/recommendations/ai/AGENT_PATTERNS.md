@@ -300,6 +300,16 @@ import type Anthropic from "@anthropic-ai/sdk";
 async function runTool(
   block: Anthropic.ToolUseBlock,
 ): Promise<Anthropic.ToolResultBlockParam> {
+  // Enforce the allowlist here, at the one place every call passes through
+  // (see Guardrails below): a tool Claude names but you didn't allow never runs.
+  if (!GUARDRAILS.allowedTools.has(block.name)) {
+    return {
+      type: "tool_result",
+      tool_use_id: block.id,
+      is_error: true,
+      content: `Tool "${block.name}" is not allowed in this agent.`,
+    };
+  }
   try {
     const result = await executeTool(block.name, block.input);
     return {
@@ -329,7 +339,7 @@ const GUARDRAILS = {
   maxTurns: 20, // stop a loop that isn't converging
   maxTokensTotal: 500_000, // cost ceiling across the whole run
   timeoutMs: 10 * 60_000, // wall clock; turns on current models can run for minutes
-  allowedTools: new Set(["read_file", "search_code"]), // allowlist, never a denylist
+  allowedTools: new Set(["read_file", "search_code"]), // allowlist, never a denylist; runTool enforces it
 };
 
 function checkGuardrails(state: {
