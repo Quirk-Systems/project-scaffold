@@ -8,4 +8,13 @@ permissions:
 
 jobs:
   validate:
+    # Dependabot cannot write evidence receipts, so its manifest and lockfile
+    # bumps can never satisfy --require-covered-diff (issue #177, cause 2).
+    # Skip only when Dependabot both opened the pull request and triggered
+    # this run. Any push to a Dependabot branch by someone else runs the full
+    # gate. CI (tests, build, dependency audit and secret scan) and CodeQL
+    # still run on every dependency update.
+    if: >-
+      github.event.pull_request.user.login != 'dependabot[bot]' ||
+      github.actor != 'dependabot[bot]'
     uses: Quirk-Systems/.github/.github/workflows/reusable-evidence-binding.yml@ed2f2ff7caacdb7a148ac9811dce1e7cce48a7c8 # main 2026-10-04
