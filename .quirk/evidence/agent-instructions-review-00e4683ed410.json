@@ -1,0 +1,92 @@
+{
+  "schema_version": "evidence-receipt.v1",
+  "receipt_id": "qreceipt.agent-instructions-review.00e4683ed410",
+  "repository": "Quirk-Systems/project-scaffold",
+  "status": "verified",
+  "subject": {
+    "base_commit": "f4d51ad278d639f3f458f01c6554ac8ee223a53f",
+    "commit": "00e4683ed41095f342ff75b7b1ca9e9be1229324",
+    "changed_paths": [
+      "AGENTS.md",
+      "docs/recommendations/ai/AGENT_PATTERNS.md",
+      "docs/recommendations/ai/AI_EVALS.md",
+      "docs/recommendations/ai/AI_MEMORY.md",
+      "docs/recommendations/ai/CLAUDE_SKILLS.md",
+      "docs/recommendations/ai/MODEL_SELECTION.md",
+      "docs/recommendations/ai/PROMPT_PATTERNS.md"
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "qclaim.agent-instructions-review.00e4683ed410",
+      "claim_type": "evidence",
+      "authority_effect": "none",
+      "statement": "The AI recommendation examples flagged in review now run on current models: summary requests end on a user turn, max_tokens leaves room for default thinking, every example checks stop_reason before using the text, the agent loop stops on non-tool stop reasons, the guardrails allowlist is enforced, Haiku 5.5's long-prompt tier is priced, and AGENTS.md limits the Evidence Binding warning to Dependabot. Repository validation passes. This receipt grants no authority.",
+      "evidence_paths": [
+        "AGENTS.md",
+        "docs/recommendations/ai/AI_EVALS.md",
+        "docs/recommendations/ai/AI_MEMORY.md"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "AGENTS.md",
+      "state": "present",
+      "git_blob": "ad753e15e3c147fd9e46cafca151d532381bc049",
+      "sha256": "sha256:eb81f6b9c0772f67f95520aba0d1acceeb2813113309b5212bd3463696f821b0"
+    },
+    {
+      "path": "docs/recommendations/ai/AGENT_PATTERNS.md",
+      "state": "present",
+      "git_blob": "306fb7829717b36ebb22830b15576b123eef72f4",
+      "sha256": "sha256:19c14755ac9a04d5181a34448c9ae175403d2e5b267e582d63989dd82a12e09e"
+    },
+    {
+      "path": "docs/recommendations/ai/AI_EVALS.md",
+      "state": "present",
+      "git_blob": "eecdc2d91d876d38d3b53d05326aa341f9ca7709",
+      "sha256": "sha256:efc1cc50a2e3dab3e83b85905f949b26b6376a4725214c5304976dca37b99999"
+    },
+    {
+      "path": "docs/recommendations/ai/AI_MEMORY.md",
+      "state": "present",
+      "git_blob": "687bf27789f87739f87e06e93a33bed057bcfbed",
+      "sha256": "sha256:755d6dfe703ce9dd3a098874b36e24be441138a461dcf9d5f6d3338b2d1f8afe"
+    },
+    {
+      "path": "docs/recommendations/ai/CLAUDE_SKILLS.md",
+      "state": "present",
+      "git_blob": "455308526eca6cd404189648ea48fe439f1a24ff",
+      "sha256": "sha256:9c62eacf8b35628787962a93c474877eba1c2c0da5c76cc5be080290729fae9b"
+    },
+    {
+      "path": "docs/recommendations/ai/MODEL_SELECTION.md",
+      "state": "present",
+      "git_blob": "cf078b02b09a9e78bfda07eb696531cbe3fbda2a",
+      "sha256": "sha256:7b78df44c0c8e6f1bd241cd1af8bbef1f3d090c3fe06bb2b2fdb8dcea509b351"
+    },
+    {
+      "path": "docs/recommendations/ai/PROMPT_PATTERNS.md",
+      "state": "present",
+      "git_blob": "4edd5de98133034083736874fbc791749acd270f",
+      "sha256": "sha256:2ca6ac7b61b3e959b3e5e126cf4f00f51c87ea37a9fc5d7877d8cc3da832c62b"
+    }
+  ],
+  "verification": {
+    "commands": [
+      {
+        "command": "bun run validate",
+        "result": "pass",
+        "exit_code": 0
+      }
+    ],
+    "verified_at": "2026-12-29T20:13:30Z"
+  },
+  "authority": {
+    "admission_effect": "none",
+    "authority_ref": null
+  },
+  "correction": null,
+  "receipt_sha256": "sha256:e6628604fd03cd4b4666f0c1aa35107ceeeaf6ae213aab7c5479b85246159735"
+}
