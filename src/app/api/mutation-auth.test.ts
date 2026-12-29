@@ -2,7 +2,7 @@
 // Every app mutation is gated on a signed-in user. Two deliberate exceptions:
 // the Stripe webhook (verified by signature) and run promotion (verified by an
 // independently signed authority grant, Never #0001).
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -26,14 +26,26 @@ function routeFiles(dir: string): string[] {
   });
 }
 
-const handlers = routeFiles(API).flatMap((path) => {
-  const relative = path.slice(API.length + 1);
-  if (EXEMPT.has(relative)) return [];
-  const source = readFileSync(path, "utf8");
-  return MUTATIONS.filter((method) =>
-    source.includes(`export async function ${method}(`),
-  ).map((method) => [relative, method] as const);
-});
+type Handler = (request: Request, context: unknown) => Promise<Response>;
+
+// Read the module's real exports, not its source text, so `export const POST =`
+// and `export { POST }` are swept like `export async function POST`.
+const handlers = (
+  await Promise.all(
+    routeFiles(API)
+      .map((path) => path.slice(API.length + 1))
+      .filter((file) => !EXEMPT.has(file))
+      .map(async (file) => {
+        const mod = (await import(`./${file.replace(/\.ts$/, "")}`)) as Record<
+          string,
+          Handler
+        >;
+        return MUTATIONS.filter((method) => method in mod).map(
+          (method) => [file, method, mod[method]!] as const,
+        );
+      }),
+  )
+).flat();
 
 describe("mutation routes require a session", () => {
   beforeEach(() => {
@@ -46,13 +58,9 @@ describe("mutation routes require a session", () => {
 
   it.each(handlers)(
     "%s %s answers 401 without a session",
-    async (file, method) => {
+    async (_file, method, handler) => {
       auth.mockResolvedValue(null);
-      const mod = (await import(`./${file.replace(/\.ts$/, "")}`)) as Record<
-        string,
-        (request: Request, context: unknown) => Promise<Response>
-      >;
-      const response = await mod[method]!(
+      const response = await handler(
         new Request("http://localhost/api/x", {
           method,
           body: JSON.stringify({ rawText: "x", title: "x" }),
