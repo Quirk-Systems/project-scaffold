@@ -116,6 +116,7 @@
     "sharp": "^0.35.5",
     "@auth/core": "^0.41.3",
     "dompurify": "^3.5.1",
+    "domutils": "^4.1.2",
     "@react-email/render": "^2.2.0",
     "fast-uri": "^3.1.9",
     "zod": "^4.6.6",
