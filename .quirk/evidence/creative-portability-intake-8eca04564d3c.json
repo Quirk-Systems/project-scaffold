@@ -1,0 +1,81 @@
+{
+  "schema_version": "evidence-receipt.v1",
+  "receipt_id": "qreceipt.creative-portability-intake.8eca04564d3c",
+  "repository": "Quirk-Systems/project-scaffold",
+  "status": "verified",
+  "subject": {
+    "base_commit": "1e04dfc91941905fff7312403bf0817eb2768c0f",
+    "commit": "8eca04564d3c67f5b7af63aef90da6a58c95053d",
+    "changed_paths": [
+      "docs/capabilities/creative-portability/README.md",
+      "docs/capabilities/creative-portability/project-intake.example.json"
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "qclaim.creative-portability-intake.8eca04564d3c",
+      "claim_type": "evidence",
+      "authority_effect": "none",
+      "statement": "The README and parseable JSON example describe an opt-in intake. The tested default declares unknown applicability and unclear rights, null owner and authorization, and all six checks unrun. Bun 1.4.5 completed a frozen install and repository validation, including 252 unit tests, type check and a build. Lint reported three warnings. Seven Chromium end-to-end tests passed using local Chromium 143.0.7499.0, PostgreSQL 16.16 and the subject's Playwright configuration with the test root and web server explicitly bound to loopback. The pinned browser download was denied, so Firefox and WebKit were not exercised locally. The build's automatic tsconfig rewrite was discarded. This docs-only subject makes no dependency-security or asset-fidelity claim.",
+      "evidence_paths": [
+        "docs/capabilities/creative-portability/README.md",
+        "docs/capabilities/creative-portability/project-intake.example.json"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/capabilities/creative-portability/README.md",
+      "state": "present",
+      "git_blob": "7d5be56353099e62c5541d8715696f04a2163b63",
+      "sha256": "sha256:106b5d0dbd2eccc7589a374d124406c83c5595ccd355d8238ffae316c93633b0"
+    },
+    {
+      "path": "docs/capabilities/creative-portability/project-intake.example.json",
+      "state": "present",
+      "git_blob": "583b35cb1cb51422b4d6bd7b3f1580e6485a0a54",
+      "sha256": "sha256:9609095e6b1de68d4f58a02bc2d5a54ea5f61d5f50d287ab9641283b17732804"
+    }
+  ],
+  "verification": {
+    "commands": [
+      {
+        "command": "bun install --frozen-lockfile",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun run validate",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "python -m json.tool docs/capabilities/creative-portability/project-intake.example.json > /dev/null",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "jq -e '.status == \"candidate_intake_not_a_package\" and .authority_effect == \"none\" and .applicability == \"unknown\" and .rights.status == \"unclear\" and .project_owner == null and .review.exact_effect_authorization_ref == null and (.verification | keys) == [\"deliberate_loss\",\"format_conformance\",\"independent_resumption\",\"integrity\",\"protected_choices\",\"runtime_comparison\"] and (.verification | all(.[]; . == \"not_run\"))' docs/capabilities/creative-portability/project-intake.example.json",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "git diff --check 1e04dfc91941905fff7312403bf0817eb2768c0f..8eca04564d3c67f5b7af63aef90da6a58c95053d",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun run test:e2e --project=chromium --config=../scratch-playwright.config.ts",
+        "result": "pass",
+        "exit_code": 0
+      }
+    ],
+    "verified_at": "2026-12-05T21:13:25Z"
+  },
+  "authority": {
+    "admission_effect": "none",
+    "authority_ref": null
+  },
+  "correction": null,
+  "receipt_sha256": "sha256:89db912e1880f7181d7dcb59d6c6cd20c81d696990e5f65097f7ecaa4b1ceac2"
+}
