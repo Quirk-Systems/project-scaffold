@@ -124,3 +124,9 @@ Key recommendation docs:
 - Node.js ^22.22.2 or ^24.15.0 is required (alongside Bun); CI uses Node 24.19.0 and Bun 1.4.3
 - For agent/AI work, see `AGENTS.md` and `docs/recommendations/ai/`
 - For project planning, see `PROJECT.md`
+
+## Context continuity
+
+For changes involving context, preferences, creative work, or participation, read
+[QUIRK-CONTEXT.md](QUIRK-CONTEXT.md) and preserve its scoped requirements.
+Do not treat this instruction entry point as proof of host loading or runtime adoption.
