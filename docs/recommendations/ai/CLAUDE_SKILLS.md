@@ -183,7 +183,7 @@ import Anthropic from "@anthropic-ai/sdk";
 const client = new Anthropic();
 
 const stream = await client.messages.stream({
-  model: "claude-sonnet-5-5",
+  model: "claude-sonnet-5-6",
   max_tokens: 1024,
   messages: [{ role: "user", content: "Explain LSM trees" }],
 });
@@ -202,7 +202,7 @@ for await (const chunk of stream) {
 
 ```typescript
 const response = await client.messages.create({
-  model: "claude-sonnet-5-5",
+  model: "claude-sonnet-5-6",
   max_tokens: 1024,
   tools: [
     {
@@ -262,7 +262,7 @@ messages.push({ role: "user", content: userInput });
 
 // Get response
 const response = await client.messages.create({
-  model: "claude-sonnet-5-5",
+  model: "claude-sonnet-5-6",
   max_tokens: 1024,
   system: SYSTEM,
   messages,
@@ -290,7 +290,7 @@ async function agentLoop(task: string, tools: Tool[]) {
 
   while (true) {
     const response = await client.messages.create({
-      model: "claude-sonnet-5-5",
+      model: "claude-sonnet-5-6",
       max_tokens: 16000, // thinking is on by default and counts toward this
       tools,
       messages,

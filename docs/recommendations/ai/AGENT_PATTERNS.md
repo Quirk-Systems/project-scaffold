@@ -30,8 +30,8 @@ async function simpleAgent(task: string, tools: Tool[]) {
   for (let turn = 0; turn < 20; turn++) {
     // max turns as safety net
     const response = await client.messages.create({
-      model: "claude-sonnet-5-5",
-      max_tokens: 4096,
+      model: "claude-sonnet-5-6",
+      max_tokens: 16000, // thinking is always on and counts toward this
       tools,
       messages,
     });
@@ -43,9 +43,23 @@ async function simpleAgent(task: string, tools: Tool[]) {
     }
 
     if (response.stop_reason === "tool_use") {
-      const results = await executeTools(response.content, tools);
+      // Every call goes through runTool (see Tool Errors below), which enforces
+      // the allowlist. Return all results in one user message.
+      const results = await Promise.all(
+        response.content
+          .filter(
+            (block): block is Anthropic.ToolUseBlock =>
+              block.type === "tool_use",
+          )
+          .map(runTool),
+      );
       messages.push({ role: "user", content: results });
+      continue;
     }
+
+    // Anything else (refusal, max_tokens, ...) must not loop: the next request
+    // would end on this assistant turn and be rejected.
+    throw new Error(`Agent stopped: ${response.stop_reason}`);
   }
 
   throw new Error("Agent exceeded max turns");
@@ -271,7 +285,7 @@ interface AgentRun {
 
 // Log to your monitoring system
 async function tracedAgent(task: string) {
-  const run: AgentRun = { id: uuid(), task, model: "claude-sonnet-5-5", ... };
+  const run: AgentRun = { id: uuid(), task, model: "claude-sonnet-5-6", ... };
 
   try {
     const result = await simpleAgent(task, tools);

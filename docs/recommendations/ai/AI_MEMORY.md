@@ -27,7 +27,7 @@ async function chat(userMessage: string): Promise<string> {
   memory.push({ role: "user", content: userMessage });
 
   const response = await client.messages.create({
-    model: "claude-sonnet-5-5",
+    model: "claude-sonnet-5-6",
     max_tokens: 1024,
     system: SYSTEM_PROMPT,
     messages: memory,
@@ -284,7 +284,7 @@ async function ragQuery(userQuestion: string, knowledgeBase: Document[]) {
 
   // 3. Answer with context
   return client.messages.create({
-    model: "claude-sonnet-5-5",
+    model: "claude-sonnet-5-6",
     max_tokens: 1024,
     system: `Answer questions using only the provided context.
       If the context doesn't contain the answer, say so.

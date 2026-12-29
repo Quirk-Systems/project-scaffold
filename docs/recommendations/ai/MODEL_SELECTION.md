@@ -2,7 +2,7 @@
 
 > Wrong model = wrong tradeoffs. Right model = fast + cheap + good enough.
 
-<!-- Model IDs and prices revalidated 2026-12-18 against Anthropic's published model table. Prices change: check the pricing page before relying on the numbers below. -->
+<!-- Model IDs and prices revalidated 2026-12-29 against Anthropic's published model table. Prices change: check the pricing page before relying on the numbers below. -->
 
 ---
 
@@ -11,11 +11,11 @@
 | Model             | ID                  | Best For                                           | Context | Input / Output per 1M tokens                                |
 | ----------------- | ------------------- | -------------------------------------------------- | ------- | ----------------------------------------------------------- |
 | Claude Fable 5.2  | `claude-fable-5-2`  | The hardest reasoning and long-horizon agent work  | 1M      | $8 / $40                                                    |
-| Claude Opus 5.5   | `claude-opus-5-5`   | **The default**: complex reasoning, coding, agents | 1M      | $4 / $20                                                    |
-| Claude Sonnet 5.5 | `claude-sonnet-5-5` | Everyday coding and agent work at lower cost       | 1M      | $2 / $10                                                    |
+| Claude Opus 5.6   | `claude-opus-5-6`   | **The default**: complex reasoning, coding, agents | 1M      | $4 / $20                                                    |
+| Claude Sonnet 5.6 | `claude-sonnet-5-6` | Everyday coding and agent work at lower cost       | 1M      | $2 / $10                                                    |
 | Claude Haiku 5.5  | `claude-haiku-5-5`  | Fast extraction, classification, high volume       | 1M      | $0.10 / $0.50 up to 100K prompt tokens; $0.50 / $2.50 above |
 
-Use the IDs exactly as written. Current IDs carry no date suffix.
+Use the IDs exactly as written. Current IDs carry no date suffix. Opus 5.6 and Sonnet 5.6 replaced the 5.5 models on 2026-12-21 at the same prices. If your organization uses zero data retention, check Anthropic's model-specific data retention requirements before choosing Opus 5.6 or Fable 5.2.
 
 ---
 
@@ -23,19 +23,19 @@ Use the IDs exactly as written. Current IDs carry no date suffix.
 
 ```
 Default for anything non-trivial
-  → Opus 5.5
+  → Opus 5.6
 
 Do you need the most capable model available, and is the cost worth it?
   → Fable 5.2
 
 Is the task everyday code generation, refactoring, or tool use, and cost matters?
-  → Sonnet 5.5
+  → Sonnet 5.6
 
 Is the task extraction, classification, summarization, or simple Q&A?
   → Haiku 5.5
 
 Is this a high-volume pipeline where cost matters?
-  → Measure Opus 5.5 at low effort first, then Sonnet or Haiku on the same sample
+  → Measure Opus 5.6 at low effort first, then Sonnet or Haiku on the same sample
 ```
 
 Before building a multi-model cascade, measure the simpler alternative: the strongest model at lower `effort` on the same tasks. Lower effort on current models often matches an older or smaller model at high effort, and one model keeps one prompt cache (caches are per model, so a cascade gives up cache reuse between its models). Compare cost per completed task, not per request.
@@ -46,18 +46,18 @@ Before building a multi-model cascade, measure the simpler alternative: the stro
 
 | Task                                    | Recommended Model       | Why                                           |
 | --------------------------------------- | ----------------------- | --------------------------------------------- |
-| Architecture design, trade-off analysis | Opus 5.5                | Needs deep reasoning                          |
-| Feature implementation (non-trivial)    | Opus 5.5                | Code quality matters more than per-token cost |
-| Bug fix (small, contained)              | Sonnet 5.5              | Fast, accurate enough                         |
-| Code review                             | Opus 5.5                | Missed issues cost more than tokens           |
-| Test generation                         | Sonnet 5.5              | Reliable output format                        |
+| Architecture design, trade-off analysis | Opus 5.6                | Needs deep reasoning                          |
+| Feature implementation (non-trivial)    | Opus 5.6                | Code quality matters more than per-token cost |
+| Bug fix (small, contained)              | Sonnet 5.6              | Fast, accurate enough                         |
+| Code review                             | Opus 5.6                | Missed issues cost more than tokens           |
+| Test generation                         | Sonnet 5.6              | Reliable output format                        |
 | Documentation generation                | Haiku 5.5               | Extraction task, low complexity               |
 | Summarization                           | Haiku 5.5               | Pattern match, little reasoning needed        |
 | Classification / labeling               | Haiku 5.5               | High throughput, simple task                  |
 | JSON extraction from unstructured text  | Haiku 5.5               | Fast, cheap; pair with structured outputs     |
-| Complex debugging across many files     | Opus 5.5 or Fable 5.2   | Needs to hold full context and reason         |
-| Multi-step agentic task                 | Opus 5.5                | Reliable tool use over long horizons          |
-| Subagent in a parallel pipeline         | Sonnet 5.5 or Haiku 5.5 | Many parallel tasks, so cost matters          |
+| Complex debugging across many files     | Opus 5.6 or Fable 5.2   | Needs to hold full context and reason         |
+| Multi-step agentic task                 | Opus 5.6                | Reliable tool use over long horizons          |
+| Subagent in a parallel pipeline         | Sonnet 5.6 or Haiku 5.5 | Many parallel tasks, so cost matters          |
 
 ---
 
@@ -65,9 +65,9 @@ Before building a multi-model cascade, measure the simpler alternative: the stro
 
 Every current model takes `output_config: { effort }` (`low` | `medium` | `high` | `xhigh` | `max`). Effort trades thoroughness against tokens within one model, and it is the first lever to try before switching models.
 
-- **Opus 5.5 defaults to `medium`**, one level below most other models. Set it explicitly.
+- **Opus 5.6, Sonnet 5.6 and Haiku 5.5 default to `medium`**; Fable 5.2 defaults to `high`. Set it explicitly.
 - Coding and long-horizon agent work respond strongly to higher effort; chat and classification usually do well at `low`.
-- Thinking cannot be turned off on Opus 5.5 or Fable 5.2. To make a route cheaper or faster, lower effort instead.
+- Thinking cannot be turned off on Fable 5.2, Opus 5.6 or Sonnet 5.6. To make a route cheaper or faster, lower effort instead.
 
 ---
 
@@ -94,8 +94,8 @@ Rule: Don't send more context than the model needs. A larger window doesn't make
 // Rough cost estimator: USD per million tokens. Prices change, so check the pricing page.
 const PRICING = {
   "claude-fable-5-2": { input: 8, output: 40 },
-  "claude-opus-5-5": { input: 4, output: 20 },
-  "claude-sonnet-5-5": { input: 2, output: 10 },
+  "claude-opus-5-6": { input: 4, output: 20 },
+  "claude-sonnet-5-6": { input: 2, output: 10 },
   "claude-haiku-5-5": { input: 0.1, output: 0.5 }, // prompts up to 100K tokens
 } as const;
 
@@ -119,8 +119,8 @@ function estimateCost(inputTokens: number, outputTokens: number, model: Model) {
 
 // Example: 1000 requests, 2k tokens in, 500 tokens out
 // Haiku 5.5:  ~$0.45
-// Sonnet 5.5: ~$9.00
-// Opus 5.5:   ~$18.00
+// Sonnet 5.6: ~$9.00
+// Opus 5.6:   ~$18.00
 // Fable 5.2:  ~$36.00
 ```
 
@@ -136,8 +136,8 @@ import Anthropic from "@anthropic-ai/sdk";
 const client = new Anthropic();
 
 const MODEL_CONFIG = {
-  planning: "claude-opus-5-5",
-  coding: "claude-sonnet-5-5",
+  planning: "claude-opus-5-6",
+  coding: "claude-sonnet-5-6",
   extraction: "claude-haiku-5-5",
 } as const;
 
@@ -199,6 +199,7 @@ while (result.processing_status !== "ended") {
 }
 
 // Retrieve results. They arrive in any order: key them by custom_id, never by position.
+const incomplete: string[] = []; // errored, expired, canceled, or cut off: retry or report these
 for await (const item of await client.messages.batches.results(batch.id)) {
   // "succeeded" means the request ran, not that the answer is complete: check
   // that it ended normally before using it.
@@ -207,6 +208,8 @@ for await (const item of await client.messages.batches.results(batch.id)) {
     item.result.message.stop_reason === "end_turn"
   ) {
     // process item.result.message
+  } else {
+    incomplete.push(item.custom_id);
   }
 }
 ```

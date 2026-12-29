@@ -152,8 +152,8 @@ async function judgeResponse(
   criteria: string[],
 ): Promise<{ score: number; feedback: string }> {
   const evaluation = await client.messages.create({
-    model: "claude-opus-5-5", // use best model as judge
-    // Opus 5.5 always thinks, and thinking counts toward max_tokens: leave room
+    model: "claude-opus-5-6", // use best model as judge
+    // Opus 5.6 always thinks, and thinking counts toward max_tokens: leave room
     // for it, or the JSON below gets cut off mid-object.
     max_tokens: 16000,
     messages: [
@@ -253,7 +253,7 @@ jobs:
 
 ```typescript
 // evals/run.ts
-const results = await runSuite("claude-sonnet-5-5");
+const results = await runSuite("claude-sonnet-5-6");
 
 if (results.passed / results.total < 0.95) {
   console.error(`Eval suite failed: ${results.passed}/${results.total} passed`);
