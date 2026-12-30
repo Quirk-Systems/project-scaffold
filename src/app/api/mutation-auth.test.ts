@@ -57,22 +57,34 @@ describe("mutation routes require a session", () => {
   });
 
   it.each(handlers)(
-    "%s %s answers 401 without a session",
-    async (_file, method, handler) => {
+    "%s %s answers 401 without reading the body when there is no session",
+    async (file, method, handler) => {
       auth.mockResolvedValue(null);
-      const response = await handler(
-        new Request("http://localhost/api/x", {
-          method,
-          body: JSON.stringify({ rawText: "x", title: "x" }),
-          headers: { "content-type": "application/json" },
-        }),
-        {
-          params: Promise.resolve({
-            id: "00000000-0000-0000-0000-000000000000",
-          }),
-        },
+      const form = new FormData();
+      form.set(
+        "file",
+        new File(["synthetic"], "fixture.txt", { type: "text/plain" }),
       );
+      const request = new Request("http://localhost/api/x", {
+        method,
+        ...(file === "assets/upload/route.ts"
+          ? { body: form }
+          : {
+              body: JSON.stringify({ rawText: "x", title: "x" }),
+              headers: { "content-type": "application/json" },
+            }),
+      });
+      const json = vi.spyOn(request, "json");
+      const formData = vi.spyOn(request, "formData");
+      const response = await handler(request, {
+        params: Promise.resolve({
+          id: "00000000-0000-0000-0000-000000000000",
+        }),
+      });
       expect(response.status).toBe(401);
+      expect(json).not.toHaveBeenCalled();
+      expect(formData).not.toHaveBeenCalled();
+      expect(request.bodyUsed).toBe(false);
     },
   );
 });
