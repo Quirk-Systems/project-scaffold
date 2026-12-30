@@ -6,6 +6,7 @@ import {
   listPipelines,
 } from "@/lib/quirk/pipelines";
 import { parseBody, serverError } from "@/lib/quirk/http";
+import { requireUser } from "@/lib/quirk/require-user";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const user = await requireUser("create pipelines");
+  if (!user.ok) return user.response;
+
   const parsed = await parseBody(request, createSchema);
   if (!parsed.ok) return parsed.response;
 

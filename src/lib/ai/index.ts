@@ -13,6 +13,8 @@ export {
   generateText,
   streamText,
   createStream,
+  IncompleteGenerationError,
+  type Effort,
   type GenerateOptions,
 } from "./generate";
 export { animationFor, type AiState } from "./animation";

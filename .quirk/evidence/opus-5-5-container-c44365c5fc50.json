@@ -1,0 +1,154 @@
+{
+  "schema_version": "evidence-receipt.v1",
+  "receipt_id": "qreceipt.opus-5-5-container.c44365c5fc50",
+  "repository": "Quirk-Systems/project-scaffold",
+  "status": "verified",
+  "subject": {
+    "base_commit": "7d91edfb604a8082cb9016a445cb84d7bd182594",
+    "commit": "c44365c5fc506aa2690475b804182e36358c4aed",
+    "changed_paths": [
+      ".claude/rules/integrations.md",
+      ".dockerignore",
+      ".github/workflows/ci.yml",
+      "Dockerfile",
+      "compose.yaml",
+      "next.config.ts",
+      "src/__tests__/ci-workflow.test.ts",
+      "src/lib/ai/client.ts",
+      "src/lib/ai/compose.ts",
+      "src/lib/ai/generate.test.ts",
+      "src/lib/ai/generate.ts",
+      "src/lib/ai/index.ts",
+      "src/lib/quirk/offers.ts"
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "qclaim.opus-5-5-container.c44365c5fc50",
+      "claim_type": "evidence",
+      "authority_effect": "none",
+      "statement": "The AI layer defaults to Claude Opus 5.5 and never sends thinking:disabled to a model that rejects it; generateText/streamText throw IncompleteGenerationError on a refusal or max_tokens stop, and mintOffer falls back to the deterministic pitch instead of persisting a truncated one, refusing a duplicate mint before generating. A multi-stage Dockerfile (deps, migrate, builder, runner on node:24.19.0-bookworm-slim, non-root, healthchecked), compose.yaml (pgvector 0.8.3, one-shot migrate, app) and a read-only CI docker job (build, 1 GB size budget, /api/health smoke test, no push or login) are added. bun run validate exits 0; the CI contract test kills mutants adding '|| true', 'contents: write' or 'docker push'; actionlint is clean. docker build was not run locally (no daemon); the CI docker job is its first real run. Owner review is not established.",
+      "evidence_paths": [
+        ".claude/rules/integrations.md",
+        ".dockerignore",
+        ".github/workflows/ci.yml",
+        "Dockerfile",
+        "compose.yaml",
+        "next.config.ts",
+        "src/__tests__/ci-workflow.test.ts",
+        "src/lib/ai/client.ts",
+        "src/lib/ai/compose.ts",
+        "src/lib/ai/generate.test.ts",
+        "src/lib/ai/generate.ts",
+        "src/lib/ai/index.ts",
+        "src/lib/quirk/offers.ts"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".claude/rules/integrations.md",
+      "state": "present",
+      "git_blob": "79fc88673c563643f04048be2902264ea760273e",
+      "sha256": "sha256:98d9cd2115db0ada547cd7b41949fed519622f935d83011774f36857dbb64c26"
+    },
+    {
+      "path": ".dockerignore",
+      "state": "present",
+      "git_blob": "4699458bf9eb44bac771f73a35295a72a9802c8e",
+      "sha256": "sha256:2112b27524c8a16e79094bc37cf2dc7c87df191d46d46d4c904015b69630ef22"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "state": "present",
+      "git_blob": "4e69ecbc4128c03737ea98d488dbc0ee194574bf",
+      "sha256": "sha256:f67578d989d3fb969d7a00a43fe3392e0e383ae0690260098a5fa1eee493eee7"
+    },
+    {
+      "path": "Dockerfile",
+      "state": "present",
+      "git_blob": "d6e2713f6039dcd2628b73cc2e3a75208e36f4d7",
+      "sha256": "sha256:02a2450cdcdab4f1023fafe9094187746cc95050835b91c04f134e951764deb3"
+    },
+    {
+      "path": "compose.yaml",
+      "state": "present",
+      "git_blob": "c85cabbdf2da2b6fb5f576e421d27a5220099b76",
+      "sha256": "sha256:cd6f7cb84eb4bedb3e5a205e77098e4c5549b1b73d0ad92fe9fc47e4b5598530"
+    },
+    {
+      "path": "next.config.ts",
+      "state": "present",
+      "git_blob": "328264886cfc7c4d75654744b68b732b97cfef7a",
+      "sha256": "sha256:d87f371a127dfe894b93391deed217f321ef99a98baddea5d17d860e00adf3b4"
+    },
+    {
+      "path": "src/__tests__/ci-workflow.test.ts",
+      "state": "present",
+      "git_blob": "db5fc81b32624afe11f956da2f39198b7b2682fa",
+      "sha256": "sha256:31e25fa59828744506303457dcb8659ddfc9d8c4e90ed41675330df1870f7154"
+    },
+    {
+      "path": "src/lib/ai/client.ts",
+      "state": "present",
+      "git_blob": "17c36113176394b6476821390582c8541a93060e",
+      "sha256": "sha256:f00957169288e2e1a1b747d377b5a635ddaf354213b6accda9dd7fbe2bbf7d83"
+    },
+    {
+      "path": "src/lib/ai/compose.ts",
+      "state": "present",
+      "git_blob": "0afcaf3e99cfd0ca6e4c976f9d917f3d08978226",
+      "sha256": "sha256:4dcf73fff98aef36dc57bfbabbeb2dfaf89f6ea7268b844b155cebb604360672"
+    },
+    {
+      "path": "src/lib/ai/generate.test.ts",
+      "state": "present",
+      "git_blob": "ab2a23157597a6fa56abfc8468f8562d8115e45f",
+      "sha256": "sha256:b84ccd7d120629927a9887b34ae3ac1801ad0d52a032cfa9bfe65ffc2fafcc1d"
+    },
+    {
+      "path": "src/lib/ai/generate.ts",
+      "state": "present",
+      "git_blob": "188268546338e257f3e6067f1e4f7b0fd99dff93",
+      "sha256": "sha256:1cfc9e9a778fc28308b3ca3c48dfa9a751496cfa3d5864a014213e1cf9795001"
+    },
+    {
+      "path": "src/lib/ai/index.ts",
+      "state": "present",
+      "git_blob": "736becb7ca31279a9607f6e90aab1297c57738f7",
+      "sha256": "sha256:efd3df14784159b90562aa874c98b6dc25944be5ac96de7b8c1cab0073d2e53b"
+    },
+    {
+      "path": "src/lib/quirk/offers.ts",
+      "state": "present",
+      "git_blob": "0a1200801214c7635139579bdcc828a9649d5809",
+      "sha256": "sha256:e001e3298da3b6ab2253406fd07127cc5368d013ff183b77dee1ed20ec206d58"
+    }
+  ],
+  "verification": {
+    "commands": [
+      {
+        "command": "bun run validate",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "actionlint .github/workflows/ci.yml",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "docker compose config",
+        "result": "pass",
+        "exit_code": 0
+      }
+    ],
+    "verified_at": "2026-12-07T12:08:35Z"
+  },
+  "authority": {
+    "admission_effect": "none",
+    "authority_ref": null
+  },
+  "correction": null,
+  "receipt_sha256": "sha256:51f904693ecb730c1a2d8eba8cb6d8913d66b831e1a96477d912c56bbc023370"
+}
