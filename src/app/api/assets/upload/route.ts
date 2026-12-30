@@ -6,6 +6,7 @@ import {
   uploadMedia,
 } from "@/lib/quirk/media";
 import { serverError } from "@/lib/quirk/http";
+import { requireUser } from "@/lib/quirk/require-user";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,6 +16,9 @@ export const dynamic = "force-dynamic";
 // string). Bytes land in the private media bucket; the Archivist captures the
 // registry row pointing at them.
 export async function POST(request: Request) {
+  const user = await requireUser("upload media");
+  if (!user.ok) return user.response;
+
   let form: FormData;
   try {
     form = await request.formData();

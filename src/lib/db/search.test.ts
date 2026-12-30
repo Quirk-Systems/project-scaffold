@@ -3,12 +3,26 @@ import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it, vi } from "vitest";
 
-const dbMock = vi.hoisted(() => ({ select: vi.fn() }));
+const dbMock = vi.hoisted(() => {
+  const mock = {
+    select: vi.fn(),
+    execute: vi.fn(),
+    transaction: vi.fn(),
+  };
+  mock.execute.mockResolvedValue([{ extversion: "0.8.3" }]);
+  // The transaction hands the callback the same recorder, so query-shape
+  // assertions see the statements run inside it.
+  mock.transaction.mockImplementation(
+    async (fn: (tx: typeof mock) => unknown) => fn(mock),
+  );
+  return mock;
+});
 vi.mock("./index", () => ({ db: dbMock }));
 
 import {
   EMBEDDING_DIMENSIONS,
   normalizeSearchParams,
+  pgvectorHasIterativeScan,
   searchAssets,
 } from "./search";
 
@@ -187,5 +201,103 @@ describe("searchAssets query shape", () => {
     expect(order).toContain("created_at");
     expect(order).toMatch(/desc/i);
     expect(order).not.toContain("<=>");
+  });
+});
+
+describe("pgvectorHasIterativeScan", () => {
+  it.each([
+    ["0.8.0", true],
+    ["0.8.3", true],
+    ["0.10.1", true],
+    ["1.0.0", true],
+    ["0.7.4", false],
+    ["0.5.1", false],
+    [null, false],
+    ["garbage", false],
+  ])("%s -> %s", (version, expected) => {
+    expect(pgvectorHasIterativeScan(version)).toBe(expected);
+  });
+});
+
+describe("searchAssets iterative scan", () => {
+  // Without it, a filtered HNSW scan returns only ef_search candidates and
+  // drops non-matches afterwards: on real pgvector 0.8.3 a forced HNSW plan
+  // returned 0 of 50 matching rows, and 49 with iterative scan on.
+  const executed = () =>
+    vi
+      .mocked(dbMock.execute)
+      .mock.calls.map(
+        ([query]) => new PgDialect().sqlToQuery(query as SQL).sql,
+      );
+
+  function passthroughChain() {
+    const chain: Record<string, unknown> = {};
+    Object.assign(chain, {
+      from: () => chain,
+      where: () => chain,
+      orderBy: () => chain,
+      limit: () => chain,
+      offset: () => Promise.resolve([]),
+    });
+    return chain;
+  }
+
+  it("turns on strict-order iterative scan for semantic queries", async () => {
+    vi.mocked(dbMock.execute).mockReset();
+    vi.mocked(dbMock.execute).mockResolvedValue([{ extversion: "0.8.3" }]);
+    vi.mocked(dbMock.select).mockReturnValue(passthroughChain());
+
+    await searchAssets({ embedding: embedding(), embeddingModel: MODEL });
+
+    expect(executed().some((q) => q.includes("hnsw.iterative_scan"))).toBe(
+      true,
+    );
+    expect(executed().some((q) => q.includes("strict_order"))).toBe(true);
+  });
+
+  it("sends nothing for text-only queries", async () => {
+    vi.mocked(dbMock.execute).mockClear();
+    vi.mocked(dbMock.select).mockReturnValue(passthroughChain());
+
+    await searchAssets({ text: "lo-fi" });
+
+    expect(executed().some((q) => q.includes("hnsw.iterative_scan"))).toBe(
+      false,
+    );
+  });
+});
+
+describe("searchAssets connection use", () => {
+  // The pgvector version lookup takes its own pooled connection. Run inside an
+  // open transaction, concurrent first searches could hold every connection
+  // while waiting for one more, and the pool would stall.
+  it("resolves pgvector support before opening the transaction", async () => {
+    vi.resetModules();
+    const events: string[] = [];
+    vi.mocked(dbMock.execute).mockImplementation(async () => {
+      events.push("execute");
+      return [{ extversion: "0.8.3" }];
+    });
+    vi.mocked(dbMock.transaction).mockImplementation(
+      async (fn: (tx: typeof dbMock) => unknown) => {
+        events.push("transaction");
+        return fn(dbMock);
+      },
+    );
+    const chain: Record<string, unknown> = {};
+    Object.assign(chain, {
+      from: () => chain,
+      where: () => chain,
+      orderBy: () => chain,
+      limit: () => chain,
+      offset: () => Promise.resolve([]),
+    });
+    vi.mocked(dbMock.select).mockReturnValue(chain);
+    const fresh = await import("@/lib/db/search");
+
+    await fresh.searchAssets({ embedding: embedding(), embeddingModel: MODEL });
+
+    // version lookup, then the transaction, then SET LOCAL inside it
+    expect(events).toEqual(["execute", "transaction", "execute"]);
   });
 });

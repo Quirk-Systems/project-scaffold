@@ -3,6 +3,7 @@ import { z } from "zod";
 import { listAnnotations, saveAnnotations } from "@/lib/quirk/annotations";
 import { parseBody, serverError } from "@/lib/quirk/http";
 import { annotationTypeEnum } from "@/lib/db/schema";
+import { requireUser } from "@/lib/quirk/require-user";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,9 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const user = await requireUser("annotate assets");
+  if (!user.ok) return user.response;
+
   const { id } = await params;
   const parsed = await parseBody(request, saveSchema);
   if (!parsed.ok) return parsed.response;
