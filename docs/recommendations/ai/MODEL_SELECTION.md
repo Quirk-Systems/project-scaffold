@@ -15,7 +15,7 @@
 | Claude Sonnet 5.6 | `claude-sonnet-5-6` | Everyday coding and agent work at lower cost       | 1M      | $2 / $10                                                    |
 | Claude Haiku 5.5  | `claude-haiku-5-5`  | Fast extraction, classification, high volume       | 1M      | $0.10 / $0.50 up to 100K prompt tokens; $0.50 / $2.50 above |
 
-Use the IDs exactly as written. Current IDs carry no date suffix. Opus 5.6 and Sonnet 5.6 replaced the 5.5 models on 2026-12-21 at the same prices. If your organization uses zero data retention, check Anthropic's model-specific data retention requirements before choosing Opus 5.6 or Fable 5.2.
+These are the Claude API IDs: use them exactly as written, with no date suffix. Amazon Bedrock, Google Cloud and Microsoft Foundry use their own IDs for the same models (on Bedrock, for example, `global.anthropic.claude-opus-5-6`), so take those from the platform IDs in Anthropic's [models overview](https://platform.claude.com/docs/en/models/overview). Opus 5.6 and Sonnet 5.6 replaced the 5.5 models on 2026-12-21 at the same prices; before switching, read the [migration guide](https://platform.claude.com/docs/en/about-claude/models/migration-guide). If your organization uses zero data retention, or you call Claude through a cloud platform, check the data retention requirements that apply to you before choosing Opus 5.6 or Fable 5.2.
 
 ---
 

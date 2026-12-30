@@ -20,6 +20,7 @@ bunx eslint <file>              # lint one file
 bunx vitest run <file>          # unit-test one file
 bun run type-check              # tsc --noEmit (whole project, no per-file mode)
 bun run test:halo               # node --test suite, separate from Vitest
+TEST_DATABASE_URL=… bun run test:db  # *.db.test.ts against real Postgres + pgvector; skipped when unset, runs in CI's e2e job
 bun run validate                # run before calling work done: contracts, lint, types, unit, halo, build
 bun run test:e2e                # Playwright across three browsers; builds first, slow
 ```
@@ -52,7 +53,7 @@ bun run test:e2e                # Playwright across three browsers; builds first
 - Don't unit-test Server Components in Vitest → cover them with Playwright.
 - Don't decide a one-of-one claim with a read followed by a write → use one conditional `UPDATE … WHERE status = 'open' … RETURNING`; the returned row proves the win.
 - Don't change a scoring weight, rounding or threshold as a tweak → scores are persisted, so plan it as a data change.
-- Don't gate a mutation on the session object existing → check `session?.user?.id`.
+- Don't gate a mutation on the session object existing → start every app mutation route with `requireUser()`, which checks `session?.user?.id` and answers 401 before the body is read. A test walks every route file and fails on an ungated mutation handler; see the invariants file for the two deliberate exemptions.
 - Don't add a library when an existing one covers the need → follow the patterns already in the tree.
 - Don't commit `.env` files or secrets → add the variable to `.env.example` and `src/lib/env.ts`.
 
@@ -63,7 +64,7 @@ Read this before opening, updating or merging a pull request.
 - **Every substantive path a pull request changes needs a covering receipt**: code, tests, docs, config and the lockfile alike. Only receipt files themselves are exempt. Generate receipts with `scripts/create_evidence_receipt.py` from `Quirk-Systems/.github`, after the subject commit has passed its checks.
 - **Merge a receipt-bearing pull request with "Create a merge commit" only.** Squash discards the commit a receipt binds and rebase rewrites its SHA; either one leaves an orphaned receipt that fails Evidence Binding on every later pull request (#177).
 - **Don't re-bind an orphaned receipt to the squash commit** → retire the receipt file. Re-binding attaches a reviewed claim to bytes nobody reviewed under it, which the governance rules forbid.
-- **Dependabot pull requests cannot pass Evidence Binding today**: Dependabot writes no receipts, and `package.json` and `bun.lock` need coverage like any other path (#177). A dependency update prepared by hand passes once it carries a receipt.
+- **Evidence Binding skips Dependabot's own runs**: Dependabot writes no receipts, so the check is skipped only when Dependabot both opened the pull request and triggered the run (#177, #179). A push to a Dependabot branch by anyone else runs the full gate and needs a receipt for `package.json` and `bun.lock` like any other path. CI and CodeQL still run on every dependency update.
 
 ## Permissions
 
