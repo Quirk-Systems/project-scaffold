@@ -5,12 +5,19 @@ const pair = Object.freeze({
   A: 'Tell us what hit. See what changes.',
   B: 'That moment you liked? Pull the thread. Choose what happens next.',
 });
+const humanTakes = Object.freeze({
+  more_bite: 'Make it nastier',
+  keep_rhythm: 'Keep the rhythm',
+  surprise_me: 'Surprise me',
+  no_tag: 'No tag',
+});
 
 export const FIXTURE = Object.freeze({
   id: 'HALO-001',
   prompt: 'Make the next interaction feel personal without assuming permission.',
   original: 'Your feedback helps improve our experiences.',
   candidates: pair,
+  humanTakes,
 });
 
 export const TAKE_OPTIONS = Object.freeze([

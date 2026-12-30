@@ -18,6 +18,7 @@ test('L1-01: same inputs yield byte-identical receipts and verified SHA-256', as
 test('L1-02: receipts bind original and both alternatives', async () => {
   const r = await makeReceipt(input);
   assert.equal(r.original_sha256, await sha256(FIXTURE.original));
+  assert.equal(r.fixture_sha256, await sha256(canonicalJson(FIXTURE)));
   assert.equal(r.pair_sha256, await sha256(canonicalJson(FIXTURE.candidates)));
   assert.equal(r.chosen_sha256, await sha256(FIXTURE.candidates.A));
 });

@@ -43,7 +43,7 @@
     [aria-pressed="true"] .bubble { background: #d1ff91; color: #121b14; border-color: #d1ff91; }
     .choice-phrase { display: block; font-size: clamp(23px, 3vw, 33px); font-weight: 700; line-height: 1.2; letter-spacing: -.035em; margin-top: 39px; max-width: 380px; }
     .choice-sub { color: #9ca4b1; font-size: 12px; line-height: 1.5; margin-top: auto; padding-top: 28px; }
-    .other { margin-top: 14px; width: 100%; border: 1px dashed #575d6a; border-radius: 10px; background: transparent; padding: 17px 21px; color: #c1c8d2; text-align: left; display: flex; gap: 14px; align-items: center; }
+    .other { grid-column: 1 / -1; margin-top: 14px; width: 100%; border: 1px dashed #575d6a; border-radius: 10px; background: transparent; padding: 17px 21px; color: #c1c8d2; text-align: left; display: flex; gap: 14px; align-items: center; }
     .other:hover, .other[aria-pressed="true"] { border-color: #d1ff91; background: #1b2b26; color: #f2fae8; }
     .other strong { color: #fafef4; }
     .human-take { border-top: 1px solid #292e38; margin-top: 51px; padding-top: 33px; }
@@ -95,7 +95,7 @@
       </section>
       <section aria-labelledby="compare-title">
         <div class="section-top"><h2 id="compare-title">Which one makes you lean in?</h2><div class="micro">Select A, B, or Neither</div></div>
-        <div class="compare" role="group" aria-label="Choose one creative direction">
+        <div class="compare" role="group" aria-label="Choose one creative direction or neither">
           <button type="button" class="choice" data-choice="A" aria-pressed="false">
             <span class="choice-top"><span class="choice-label">DIRECTION A</span><span class="bubble" aria-hidden="true">✓</span></span>
             <span class="choice-phrase" id="text-a">Tell us what hit. See what changes.</span>
@@ -106,17 +106,17 @@
             <span class="choice-phrase" id="text-b">That moment you liked? Pull the thread. Choose what happens next.</span>
             <span class="choice-sub">Choose this direction. You can switch before approving.</span>
           </button>
+          <button type="button" class="other" data-choice="OTHER" aria-pressed="false"><span aria-hidden="true">↗</span><span><strong>Neither earns it.</strong> Keep the disagreement. Don’t manufacture a winner.</span></button>
         </div>
-        <button type="button" class="other" data-choice="OTHER" aria-pressed="false"><span aria-hidden="true">↗</span><span><strong>Neither earns it.</strong> Keep the disagreement. Don’t manufacture a winner.</span></button>
       </section>
       <section class="human-take" aria-labelledby="take-title">
         <h2 id="take-title">What did it stir up?</h2>
         <p class="desc">Optional Human Take. Your words attach to this exact comparison; they do not grant learning or application permission.</p>
         <div class="tags" role="group" aria-label="Optional reaction tag">
-          <button type="button" class="tag" data-take="more_bite" aria-pressed="false">Make it nastier</button>
-          <button type="button" class="tag" data-take="keep_rhythm" aria-pressed="false">Keep the rhythm</button>
-          <button type="button" class="tag" data-take="surprise_me" aria-pressed="false">Surprise me</button>
-          <button type="button" class="tag" data-take="no_tag" aria-pressed="true">No tag</button>
+          <button type="button" class="tag" data-take="more_bite" aria-pressed="false"><span data-take-label="more_bite">Make it nastier</span></button>
+          <button type="button" class="tag" data-take="keep_rhythm" aria-pressed="false"><span data-take-label="keep_rhythm">Keep the rhythm</span></button>
+          <button type="button" class="tag" data-take="surprise_me" aria-pressed="false"><span data-take-label="surprise_me">Surprise me</span></button>
+          <button type="button" class="tag" data-take="no_tag" aria-pressed="true"><span data-take-label="no_tag">No tag</span></button>
         </div>
         <label for="feedback">One more thing? <span class="micro">Optional &middot; Max 160 characters; normalized text must fit 160 code points</span></label>
         <textarea id="feedback" maxlength="160" placeholder="More of whatever happened right there."></textarea>

@@ -7,6 +7,7 @@ const status = document.querySelector("#selection-status");
 const approve = document.querySelector("#approve");
 const reset = document.querySelector("#reset");
 const feedback = document.querySelector("#feedback");
+const takeLabels = Array.from(document.querySelectorAll("[data-take-label]"));
 const result = document.querySelector("#result");
 const proof = document.querySelector("#receipt");
 const digest = document.querySelector("#digest");
@@ -25,22 +26,37 @@ for (const [id, expected] of [
   if (!element) throw new Error(`Missing fixture element: ${id}`);
   element.textContent = expected;
 }
+if (takeLabels.length !== Object.keys(FIXTURE.humanTakes).length) {
+  throw new Error("Human Take labels do not match the receipt fixture");
+}
+for (const element of takeLabels) {
+  const takeLabel = element.dataset.takeLabel;
+  if (!Object.hasOwn(FIXTURE.humanTakes, takeLabel)) {
+    throw new Error("Unknown Human Take label");
+  }
+  element.textContent = FIXTURE.humanTakes[takeLabel];
+}
 
 let choice = null;
 let take = "no_tag";
 let latestReceipt = null;
 let busy = false;
 let revision = 0;
+let approvalFailure = null;
+const initialCopyStatus =
+  "Local, in-memory receipt. Not submitted, stored, published, or applied.";
+const secureHashingMessage =
+  "Secure hashing requires HTTPS or localhost. Open this page over HTTPS or localhost to create a receipt.";
 
 function clearProof() {
   revision += 1;
   latestReceipt = null;
+  approvalFailure = null;
   result.hidden = true;
   proof.textContent = "";
   digest.textContent = "";
   verified.textContent = "";
-  copyStatus.textContent =
-    "Local, in-memory receipt. Not submitted, stored, published, or applied.";
+  copyStatus.textContent = initialCopyStatus;
 }
 
 function render() {
@@ -56,11 +72,13 @@ function render() {
   status.textContent =
     latestReceipt !== null
       ? `${choice === "OTHER" ? "Dissent" : `Direction ${choice}`} recorded, verified, and unapplied.`
-      : choice === null
-        ? "Choose A, B, or Neither first."
-        : choice === "OTHER"
-          ? "Neither selected. Approve to preserve your dissent, not a winner."
-          : `Direction ${choice} selected. Nothing will change until you approve.`;
+      : approvalFailure !== null
+        ? approvalFailure
+        : choice === null
+          ? "Choose A, B, or Neither first."
+          : choice === "OTHER"
+            ? "Neither selected. Approve to preserve your dissent, not a winner."
+            : `Direction ${choice} selected. Nothing will change until you approve.`;
 }
 
 for (const button of choiceButtons)
@@ -97,6 +115,9 @@ approve.addEventListener("click", async () => {
   const approvedRevision = revision;
   render();
   try {
+    if (typeof globalThis.crypto?.subtle?.digest !== "function") {
+      throw new Error(secureHashingMessage);
+    }
     const receipt = await makeReceipt({
       choice,
       take,
@@ -107,6 +128,8 @@ approve.addEventListener("click", async () => {
     if (approvedRevision !== revision) return;
     if (!valid) throw new Error("Verifier rejected receipt");
     latestReceipt = receipt;
+    approvalFailure = null;
+    copyStatus.textContent = initialCopyStatus;
     proof.textContent = JSON.stringify(receipt, null, 2);
     digest.textContent = receipt.digest;
     verified.textContent = "✓ VERIFIED / NO EFFECT";
@@ -116,15 +139,18 @@ approve.addEventListener("click", async () => {
   } catch (error) {
     if (approvedRevision !== revision) return;
     latestReceipt = null;
+    const message =
+      error instanceof TypeError && error.message.startsWith("Feedback must")
+        ? error.message
+        : error instanceof Error && error.message === secureHashingMessage
+          ? error.message
+          : "REJECTED / VERIFIER ERROR";
+    approvalFailure = `No approved proof was created. ${message}`;
     result.hidden = false;
     proof.textContent = "";
     digest.textContent = "";
-    verified.textContent =
-      error instanceof TypeError && error.message.startsWith("Feedback must")
-        ? error.message
-        : "REJECTED / VERIFIER ERROR";
-    copyStatus.textContent =
-      "No approved proof was created; no effects occurred.";
+    verified.textContent = message;
+    copyStatus.textContent = approvalFailure;
   } finally {
     busy = false;
     render();

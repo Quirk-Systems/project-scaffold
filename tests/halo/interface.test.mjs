@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { FIXTURE } from "../../public/halo/receipt.mjs";
 
 class FakeElement {
   constructor(dataset = {}) {
@@ -49,6 +50,9 @@ function installDom() {
   const takes = ["more_bite", "keep_rhythm", "surprise_me", "no_tag"].map(
     (take) => new FakeElement({ take }),
   );
+  const takeLabels = Object.keys(FIXTURE.humanTakes).map(
+    (takeLabel) => new FakeElement({ takeLabel }),
+  );
   const elements = Object.fromEntries(
     [
       "selection-status",
@@ -74,6 +78,8 @@ function installDom() {
         ? choices
         : selector === "[data-take]"
           ? takes
+          : selector === "[data-take-label]"
+            ? takeLabels
           : [];
     },
     querySelector(selector) {
@@ -93,7 +99,7 @@ function installDom() {
       },
     },
   });
-  return { choices, takes, elements };
+  return { choices, takes, takeLabels, elements };
 }
 
 test("L2-01: HTML contains usable native controls, exact asset imports, no external telemetry", () => {
@@ -107,15 +113,23 @@ test("L2-01: HTML contains usable native controls, exact asset imports, no exter
   assert.doesNotMatch(HTML, /<iframe/);
   for (const option of ["A", "B", "OTHER"])
     assert.match(HTML, new RegExp(`data-choice="${option}"`));
+  assert.match(
+    HTML,
+    /<div class="compare" role="group" aria-label="Choose one creative direction or neither">[\s\S]*data-choice="OTHER"/,
+  );
   assert.match(HTML, /id="approve" disabled/);
 });
 
 test("L2-02: complete client interaction generates verified A, B, and OTHER receipts", async () => {
-  const { choices, takes, elements } = installDom();
+  const { choices, takes, takeLabels, elements } = installDom();
   // Import once after injecting a deterministic in-memory DOM.
   await import("../../public/halo/halo.mjs");
   assert.equal(elements.approve.disabled, true);
   assert.match(elements["prompt-text"].textContent, /personal/);
+  assert.deepEqual(
+    takeLabels.map((element) => element.textContent),
+    Object.values(FIXTURE.humanTakes),
+  );
   choices[0].click();
   takes[0].click();
   elements.feedback.value = "Keep the tension.";
@@ -211,6 +225,10 @@ test("L2-04: unavailable hashing clears old proof, fails closed, and permits ret
   assert.equal(elements.receipt.textContent, "");
   assert.equal(elements.digest.textContent, "");
   assert.match(elements.verified.textContent, /REJECTED/);
+  assert.match(
+    elements["selection-status"].textContent,
+    /No approved proof was created/,
+  );
   assert.equal(elements.approve.disabled, false);
   assert.equal(elements.feedback.disabled, false);
   await elements.copy.click();
@@ -218,6 +236,36 @@ test("L2-04: unavailable hashing clears old proof, fails closed, and permits ret
   digestMock.mock.restore();
   await elements.approve.click();
   assert.equal(JSON.parse(elements.receipt.textContent).choice, "B");
+  assert.match(elements["copy-status"].textContent, /Local, in-memory receipt/);
+});
+
+test("missing secure-context hashing explains how to approve", async () => {
+  const { choices, elements } = installDom();
+  await import("../../public/halo/halo.mjs?missing-crypto");
+  choices[0].click();
+  const cryptoDescriptor = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "crypto",
+  );
+  Object.defineProperty(globalThis, "crypto", {
+    configurable: true,
+    value: {},
+  });
+  try {
+    await elements.approve.click();
+    assert.match(elements.verified.textContent, /HTTPS or localhost/);
+    assert.match(
+      elements["selection-status"].textContent,
+      /HTTPS or localhost/,
+    );
+    assert.equal(elements.receipt.textContent, "");
+  } finally {
+    if (cryptoDescriptor) {
+      Object.defineProperty(globalThis, "crypto", cryptoDescriptor);
+    } else {
+      delete globalThis.crypto;
+    }
+  }
 });
 
 test("L2-05: clipboard denial retains the verified receipt and offers manual copy", async (t) => {
