@@ -113,9 +113,12 @@ function estimateCost(inputTokens: number, outputTokens: number, model: Model) {
     model === "claude-haiku-5-5" && inputTokens > HAIKU_LONG_PROMPT.threshold
       ? HAIKU_LONG_PROMPT
       : PRICING[model];
-  const cost = (inputTokens * p.input + outputTokens * p.output) / 1_000_000;
-  return `$${cost.toFixed(4)}`;
+  // Return dollars as a number: cheap requests cost fractions of a cent, and
+  // rounding each one to 4 places would hide real spend at volume.
+  return (inputTokens * p.input + outputTokens * p.output) / 1_000_000;
 }
+
+// estimateCost(100, 20, "claude-haiku-5-5") → 0.00002; a million of them ≈ $20
 
 // Example: 1000 requests, 2k tokens in, 500 tokens out
 // Haiku 5.5:  ~$0.45

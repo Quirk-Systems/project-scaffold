@@ -184,7 +184,7 @@ const client = new Anthropic();
 
 const stream = await client.messages.stream({
   model: "claude-sonnet-5-6",
-  max_tokens: 1024,
+  max_tokens: 16000, // thinking is always on and counts toward this
   messages: [{ role: "user", content: "Explain LSM trees" }],
 });
 
@@ -196,14 +196,22 @@ for await (const chunk of stream) {
     process.stdout.write(chunk.delta.text);
   }
 }
+
+// The text above may be partial: confirm the reply finished.
+const final = await stream.finalMessage();
+if (final.stop_reason !== "end_turn") {
+  console.error(`\n[reply stopped early: ${final.stop_reason}]`);
+}
 ```
 
 ### Tool Use
 
 ```typescript
+// stop_reason "tool_use" means run the tool and send back a tool_result;
+// see the agent loop below for the full cycle.
 const response = await client.messages.create({
   model: "claude-sonnet-5-6",
-  max_tokens: 1024,
+  max_tokens: 16000, // thinking is always on and counts toward this
   tools: [
     {
       name: "search_codebase",
@@ -263,10 +271,15 @@ messages.push({ role: "user", content: userInput });
 // Get response
 const response = await client.messages.create({
   model: "claude-sonnet-5-6",
-  max_tokens: 1024,
+  max_tokens: 16000, // thinking is always on and counts toward this
   system: SYSTEM,
   messages,
 });
+
+// Keep only complete replies in the history.
+if (response.stop_reason !== "end_turn") {
+  throw new Error(`Reply stopped early (${response.stop_reason})`);
+}
 
 // Add assistant response for next turn
 messages.push({

@@ -28,10 +28,16 @@ async function chat(userMessage: string): Promise<string> {
 
   const response = await client.messages.create({
     model: "claude-sonnet-5-6",
-    max_tokens: 1024,
+    max_tokens: 16000, // thinking is always on and counts toward this
     system: SYSTEM_PROMPT,
     messages: memory,
   });
+
+  // Don't save a cut-off or refused answer into memory as if it were complete.
+  if (response.stop_reason !== "end_turn") {
+    memory.pop(); // drop the unanswered user turn so history stays consistent
+    throw new Error(`Reply stopped early (${response.stop_reason})`);
+  }
 
   const assistantMessage = extractText(response.content);
   memory.push({ role: "assistant", content: assistantMessage });
@@ -282,10 +288,11 @@ async function ragQuery(userQuestion: string, knowledgeBase: Document[]) {
     .map((doc) => `[${doc.title}]\n${doc.content}`)
     .join("\n\n---\n\n");
 
-  // 3. Answer with context
+  // 3. Answer with context. The caller gets the whole response: check
+  // stop_reason is "end_turn" before showing the answer.
   return client.messages.create({
     model: "claude-sonnet-5-6",
-    max_tokens: 1024,
+    max_tokens: 16000, // thinking is always on and counts toward this
     system: `Answer questions using only the provided context.
       If the context doesn't contain the answer, say so.
       Cite which document you're drawing from.`,
