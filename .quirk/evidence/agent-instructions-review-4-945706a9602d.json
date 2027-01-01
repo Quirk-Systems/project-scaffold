@@ -1,0 +1,64 @@
+{
+  "schema_version": "evidence-receipt.v1",
+  "receipt_id": "qreceipt.agent-instructions-review-4.945706a9602d",
+  "repository": "Quirk-Systems/project-scaffold",
+  "status": "verified",
+  "subject": {
+    "base_commit": "d4bee2b16d0e3e7138d4dcca38dda12f93a5bcaa",
+    "commit": "945706a9602dd32002ccaa1afa64ce8061aa4bba",
+    "changed_paths": [
+      "docs/recommendations/ai/AI_MEMORY.md",
+      "docs/recommendations/ai/CLAUDE_SKILLS.md",
+      "docs/recommendations/ai/MODEL_SELECTION.md"
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "qclaim.agent-instructions-review-4.945706a9602d",
+      "claim_type": "evidence",
+      "authority_effect": "none",
+      "statement": "Every Claude example in the AI recommendation docs now has room for default thinking and checks that the reply ended with end_turn before using or saving it, and the cost estimator returns unrounded dollars. Repository validation passes. This receipt grants no authority.",
+      "evidence_paths": [
+        "docs/recommendations/ai/AI_MEMORY.md",
+        "docs/recommendations/ai/CLAUDE_SKILLS.md",
+        "docs/recommendations/ai/MODEL_SELECTION.md"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/recommendations/ai/AI_MEMORY.md",
+      "state": "present",
+      "git_blob": "603e755fe6a783d922b14372086548e3532e4429",
+      "sha256": "sha256:9375fd6c9718a57247510378342e7156cd3ca3a851537ab7bb7cbf089c068812"
+    },
+    {
+      "path": "docs/recommendations/ai/CLAUDE_SKILLS.md",
+      "state": "present",
+      "git_blob": "5c0394b678e203410552ce23373b06aa81a46859",
+      "sha256": "sha256:80f05f7cd97731bf754c6216d727c2be99b247d57b4b0d84693ca0562fb9d4c8"
+    },
+    {
+      "path": "docs/recommendations/ai/MODEL_SELECTION.md",
+      "state": "present",
+      "git_blob": "ca5b911b0a4bd6ed1a9620ba9b43fa94a7a1338d",
+      "sha256": "sha256:8329bc15c8f249b34fa20467f4fef2e2f1b37f05fe0619c1dcfbd095c967bb24"
+    }
+  ],
+  "verification": {
+    "commands": [
+      {
+        "command": "bun run validate",
+        "result": "pass",
+        "exit_code": 0
+      }
+    ],
+    "verified_at": "2027-01-01T05:34:23Z"
+  },
+  "authority": {
+    "admission_effect": "none",
+    "authority_ref": null
+  },
+  "correction": null,
+  "receipt_sha256": "sha256:334fffd28de678535133f35e95851791254003935ca09bd9d750c721dc404a74"
+}
