@@ -1,0 +1,141 @@
+{
+  "schema_version": "evidence-receipt.v1",
+  "receipt_id": "qreceipt.agent-instructions-merged.bf613a15318f",
+  "repository": "Quirk-Systems/project-scaffold",
+  "status": "verified",
+  "subject": {
+    "base_commit": "aafc4dddba08346a2734a9a0f7990cb7a0e22147",
+    "commit": "bf613a15318f2dae91af0313d686657309288a26",
+    "changed_paths": [
+      ".claude/rules/quirk-invariants.md",
+      ".github/instructions/*.instructions.md",
+      ".quirk/evidence/agent-instructions-7e6fd184748b.json",
+      ".quirk/evidence/agent-instructions-review-00e4683ed410.json",
+      ".quirk/evidence/agent-instructions-review-2-556dd9fabc4d.json",
+      ".quirk/evidence/evidence-gate-dependabot-75bc558344cd.json",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "docs/recommendations/ai/AGENT_PATTERNS.md",
+      "docs/recommendations/ai/AI_EVALS.md",
+      "docs/recommendations/ai/AI_MEMORY.md",
+      "docs/recommendations/ai/CLAUDE_SKILLS.md",
+      "docs/recommendations/ai/MODEL_SELECTION.md",
+      "docs/recommendations/ai/PROMPT_PATTERNS.md"
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "qclaim.agent-instructions-merged.bf613a15318f",
+      "claim_type": "evidence",
+      "authority_effect": "none",
+      "statement": "After merging main, this branch's whole diff against main is covered at this commit: AGENTS.md as the shared agent instruction file (including main's requireUser, database-test and Dependabot changes), the slim CLAUDE.md, the offers invariants, the AI recommendation docs on current models with the review fixes, the retirement of six receipts whose subjects were squashed away, and removal of a stray instructions file. Repository validation passes on this exact commit. This receipt grants no authority.",
+      "evidence_paths": [
+        "AGENTS.md",
+        "CLAUDE.md",
+        "docs/recommendations/ai/MODEL_SELECTION.md"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".claude/rules/quirk-invariants.md",
+      "state": "present",
+      "git_blob": "4ef48dddc5103c9f553c9ab9dd7066624ef50661",
+      "sha256": "sha256:70b2ac0fb92b88a8f5d76a073884482446cf09b6dd052db284217ae7bac2d180"
+    },
+    {
+      "path": ".github/instructions/*.instructions.md",
+      "state": "deleted",
+      "git_blob": null,
+      "sha256": null
+    },
+    {
+      "path": ".quirk/evidence/agent-instructions-7e6fd184748b.json",
+      "state": "present",
+      "git_blob": "c8e5c081140ffa33012542d8b33e0a56e8eaa6d2",
+      "sha256": "sha256:b02e603c32a713e401be9e0ecb706dcf0377dbd42663d8433d249ffa6a228a52"
+    },
+    {
+      "path": ".quirk/evidence/agent-instructions-review-00e4683ed410.json",
+      "state": "present",
+      "git_blob": "217af70cef25956275db9d8203e59c5b00499423",
+      "sha256": "sha256:39d448f9793bf18e5198c2141ca3012c394704568d715bf369ea2b188c7c7951"
+    },
+    {
+      "path": ".quirk/evidence/agent-instructions-review-2-556dd9fabc4d.json",
+      "state": "present",
+      "git_blob": "5b83d7a051775052002f46891a8e0951b3ad2978",
+      "sha256": "sha256:765de66a861f096e6f816cc469bfffc2ae2ae90ef738e3d7301973acaf3f3c58"
+    },
+    {
+      "path": ".quirk/evidence/evidence-gate-dependabot-75bc558344cd.json",
+      "state": "present",
+      "git_blob": "150d33219665d6b70470d954c9131c38db1de4ab",
+      "sha256": "sha256:ff9bb33d46d14db7a6ece540e53b6ec2143b0a2ac2156db935726047d07537a3"
+    },
+    {
+      "path": "AGENTS.md",
+      "state": "present",
+      "git_blob": "c31c192ba808dbfa11f4ea56fdf7bc36a9368874",
+      "sha256": "sha256:5ab74bccb71084fd1288fb2900b0e4955fe8a9c90e0181bf586bca0bacf9ed50"
+    },
+    {
+      "path": "CLAUDE.md",
+      "state": "present",
+      "git_blob": "344a54f991e374ad18c16d30a694f5f77b275b2c",
+      "sha256": "sha256:35e3f5cb29ba5eb4ab3d91dbaab0a4acf9254717c4d421619f95ebc554394114"
+    },
+    {
+      "path": "docs/recommendations/ai/AGENT_PATTERNS.md",
+      "state": "present",
+      "git_blob": "a2eec0f24854083d53662afb4d2365a9d6fabfba",
+      "sha256": "sha256:7d84ef1f4a561dba72fa3a360655f3c5dbf10ec646dce8bcab42cd74a540eb1f"
+    },
+    {
+      "path": "docs/recommendations/ai/AI_EVALS.md",
+      "state": "present",
+      "git_blob": "97f8023e93a56eb46a8683e5046841f75cd6ac87",
+      "sha256": "sha256:e6830fb769b8401fc556f5328e9ab3ff7583cc9e567768dce22122e42742b536"
+    },
+    {
+      "path": "docs/recommendations/ai/AI_MEMORY.md",
+      "state": "present",
+      "git_blob": "f7e17c18dc8dbdec1850e90ff2a6fa5c6c719933",
+      "sha256": "sha256:b5d82a91dd8b4ec69fb6c56ce9f11c43d955b0ccd0876ebe582607aa48db03e9"
+    },
+    {
+      "path": "docs/recommendations/ai/CLAUDE_SKILLS.md",
+      "state": "present",
+      "git_blob": "b9d2fcea605ba583e62a9f3b1fcd30f147db34c8",
+      "sha256": "sha256:ab0f739f90f9bb0a745fe01c743f66a5e3442c5f98b5f794125760f3456449d7"
+    },
+    {
+      "path": "docs/recommendations/ai/MODEL_SELECTION.md",
+      "state": "present",
+      "git_blob": "0e94fd6122ce52344604a3d4e7004af88bae3e76",
+      "sha256": "sha256:cc4d16456ce46748aac06524bfebb20bd8d87944e6b984f06cbca5b2f257900d"
+    },
+    {
+      "path": "docs/recommendations/ai/PROMPT_PATTERNS.md",
+      "state": "present",
+      "git_blob": "4edd5de98133034083736874fbc791749acd270f",
+      "sha256": "sha256:2ca6ac7b61b3e959b3e5e126cf4f00f51c87ea37a9fc5d7877d8cc3da832c62b"
+    }
+  ],
+  "verification": {
+    "commands": [
+      {
+        "command": "bun run validate",
+        "result": "pass",
+        "exit_code": 0
+      }
+    ],
+    "verified_at": "2026-12-30T02:46:55Z"
+  },
+  "authority": {
+    "admission_effect": "none",
+    "authority_ref": null
+  },
+  "correction": null,
+  "receipt_sha256": "sha256:589c0db9306a17156832d4b07642a6b12dc7866bfd332592689f7f26dff6b5bd"
+}

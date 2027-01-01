@@ -1,0 +1,113 @@
+{
+  "schema_version": "evidence-receipt.v1",
+  "receipt_id": "qreceipt.agent-instructions.7e6fd184748b",
+  "repository": "Quirk-Systems/project-scaffold",
+  "status": "verified",
+  "subject": {
+    "base_commit": "71454ff581c9c5b3b96aa530897b4dc16383957a",
+    "commit": "7e6fd184748bcc904bb9831695d8f553e29b6d0a",
+    "changed_paths": [
+      ".claude/rules/quirk-invariants.md",
+      ".github/instructions/*.instructions.md",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "docs/recommendations/ai/AGENT_PATTERNS.md",
+      "docs/recommendations/ai/AI_EVALS.md",
+      "docs/recommendations/ai/AI_MEMORY.md",
+      "docs/recommendations/ai/CLAUDE_SKILLS.md",
+      "docs/recommendations/ai/MODEL_SELECTION.md",
+      "docs/recommendations/ai/PROMPT_PATTERNS.md"
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "qclaim.agent-instructions.7e6fd184748b",
+      "claim_type": "evidence",
+      "authority_effect": "none",
+      "statement": "AGENTS.md is rewritten as the shared instruction file that Copilot and Codex read, CLAUDE.md imports it and keeps only Claude Code additions, the offers owner-idempotency and Goldilocks auto-mint behaviours are recorded in the path-scoped invariants after being checked against the claim route and promoteRun, unique tutorial sections move to AGENT_PATTERNS.md, and stale model IDs in the AI recommendation docs are replaced tier for tier. Repository validation passes. This receipt grants no authority.",
+      "evidence_paths": [
+        ".claude/rules/quirk-invariants.md",
+        "AGENTS.md",
+        "CLAUDE.md"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".claude/rules/quirk-invariants.md",
+      "state": "present",
+      "git_blob": "5c351e70aeb577e42148547c587e4f650ca61320",
+      "sha256": "sha256:3069556cc5a024b4eebf1f9269e4e8f4da29c2d113372506e442503f5c9e9e73"
+    },
+    {
+      "path": ".github/instructions/*.instructions.md",
+      "state": "deleted",
+      "git_blob": null,
+      "sha256": null
+    },
+    {
+      "path": "AGENTS.md",
+      "state": "present",
+      "git_blob": "ce739e816758a75e1e3e298e11f04f373afbc910",
+      "sha256": "sha256:ef6b1fa5df8373ba96e64b5ed90f8a91fac70e41181ecee817da0f770a4db4c7"
+    },
+    {
+      "path": "CLAUDE.md",
+      "state": "present",
+      "git_blob": "344a54f991e374ad18c16d30a694f5f77b275b2c",
+      "sha256": "sha256:35e3f5cb29ba5eb4ab3d91dbaab0a4acf9254717c4d421619f95ebc554394114"
+    },
+    {
+      "path": "docs/recommendations/ai/AGENT_PATTERNS.md",
+      "state": "present",
+      "git_blob": "d5f29e2798dd1db493e3645b0791dfbed3a37256",
+      "sha256": "sha256:e9f88206d61d496acca1e49ea24818b61d927093aed2037358b9bfdb08caad49"
+    },
+    {
+      "path": "docs/recommendations/ai/AI_EVALS.md",
+      "state": "present",
+      "git_blob": "e631be6922fda680c02967f7834b1f2029948099",
+      "sha256": "sha256:6646518c839d4f519fa92d65b8057d385eb23eb9dea062c33e52c63c612fc104"
+    },
+    {
+      "path": "docs/recommendations/ai/AI_MEMORY.md",
+      "state": "present",
+      "git_blob": "214a2501385681f93858157ae46a5421549bfbdd",
+      "sha256": "sha256:d7a1fddfa6311ab80bb91a0173588c4fb21b6b37fc3752000e31a5480b02b147"
+    },
+    {
+      "path": "docs/recommendations/ai/CLAUDE_SKILLS.md",
+      "state": "present",
+      "git_blob": "9f755c152cff65e6d896ba05ff570f0b3a098b62",
+      "sha256": "sha256:eb5d9328c9d6719c9853fd2d5d10f4accbdff8ce34847c9a5402a472f9448bbe"
+    },
+    {
+      "path": "docs/recommendations/ai/MODEL_SELECTION.md",
+      "state": "present",
+      "git_blob": "4261ccca1c1c935c350d3020d43438d6ad5031c7",
+      "sha256": "sha256:c4cd3b6c9b419a45e23ef144958aadc7b17e8ad50a89954ba1345b7460e82fc3"
+    },
+    {
+      "path": "docs/recommendations/ai/PROMPT_PATTERNS.md",
+      "state": "present",
+      "git_blob": "2561e0fc821190d78a262b88c23dd33fd856d8b5",
+      "sha256": "sha256:4820b24c6698128f783aeeea8dd9a34beb4bcb66146b42875891c88052ea86c2"
+    }
+  ],
+  "verification": {
+    "commands": [
+      {
+        "command": "bun run validate",
+        "result": "pass",
+        "exit_code": 0
+      }
+    ],
+    "verified_at": "2026-12-18T21:04:29Z"
+  },
+  "authority": {
+    "admission_effect": "none",
+    "authority_ref": null
+  },
+  "correction": null,
+  "receipt_sha256": "sha256:db0499f5a2879518e1ce6f008e6f0577ae7ee4c2d1799e2fe85dd7232efcbed4"
+}

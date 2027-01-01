@@ -1,0 +1,77 @@
+{
+  "schema_version": "evidence-receipt.v1",
+  "receipt_id": "qreceipt.agent-instructions-review-2.556dd9fabc4d",
+  "repository": "Quirk-Systems/project-scaffold",
+  "status": "verified",
+  "subject": {
+    "base_commit": "bd0b50ab8214ee5bda46931d0deab19e0199d447",
+    "commit": "556dd9fabc4d9e4bec60322e58c16501bc9fc542",
+    "changed_paths": [
+      "docs/recommendations/ai/AGENT_PATTERNS.md",
+      "docs/recommendations/ai/AI_EVALS.md",
+      "docs/recommendations/ai/AI_MEMORY.md",
+      "docs/recommendations/ai/CLAUDE_SKILLS.md",
+      "docs/recommendations/ai/MODEL_SELECTION.md"
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "qclaim.agent-instructions-review-2.556dd9fabc4d",
+      "claim_type": "evidence",
+      "authority_effect": "none",
+      "statement": "The simpleAgent example routes every tool call through runTool's allowlist and stops on non-tool stop reasons, the batch example records incomplete items by custom_id, and the AI recommendation docs use claude-opus-5-6 and claude-sonnet-5-6 as listed in Anthropic's models overview, with the zero-data-retention check and current effort defaults. Repository validation passes. This receipt grants no authority.",
+      "evidence_paths": [
+        "docs/recommendations/ai/AGENT_PATTERNS.md",
+        "docs/recommendations/ai/MODEL_SELECTION.md"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/recommendations/ai/AGENT_PATTERNS.md",
+      "state": "present",
+      "git_blob": "a2eec0f24854083d53662afb4d2365a9d6fabfba",
+      "sha256": "sha256:7d84ef1f4a561dba72fa3a360655f3c5dbf10ec646dce8bcab42cd74a540eb1f"
+    },
+    {
+      "path": "docs/recommendations/ai/AI_EVALS.md",
+      "state": "present",
+      "git_blob": "97f8023e93a56eb46a8683e5046841f75cd6ac87",
+      "sha256": "sha256:e6830fb769b8401fc556f5328e9ab3ff7583cc9e567768dce22122e42742b536"
+    },
+    {
+      "path": "docs/recommendations/ai/AI_MEMORY.md",
+      "state": "present",
+      "git_blob": "f7e17c18dc8dbdec1850e90ff2a6fa5c6c719933",
+      "sha256": "sha256:b5d82a91dd8b4ec69fb6c56ce9f11c43d955b0ccd0876ebe582607aa48db03e9"
+    },
+    {
+      "path": "docs/recommendations/ai/CLAUDE_SKILLS.md",
+      "state": "present",
+      "git_blob": "b9d2fcea605ba583e62a9f3b1fcd30f147db34c8",
+      "sha256": "sha256:ab0f739f90f9bb0a745fe01c743f66a5e3442c5f98b5f794125760f3456449d7"
+    },
+    {
+      "path": "docs/recommendations/ai/MODEL_SELECTION.md",
+      "state": "present",
+      "git_blob": "ed3ac7f2dcb2aab3a8b29024dd25350550027069",
+      "sha256": "sha256:79f4c3e5322e300dbd9aed0eb130731f285df5aaed6eefd17fae1789616aa6ad"
+    }
+  ],
+  "verification": {
+    "commands": [
+      {
+        "command": "bun run validate",
+        "result": "pass",
+        "exit_code": 0
+      }
+    ],
+    "verified_at": "2026-12-29T20:20:45Z"
+  },
+  "authority": {
+    "admission_effect": "none",
+    "authority_ref": null
+  },
+  "correction": null,
+  "receipt_sha256": "sha256:4cc479599673e87e1c2233695c53f88f9829e4609c5548ee4d242a6771168bb4"
+}

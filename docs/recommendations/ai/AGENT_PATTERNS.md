@@ -11,6 +11,7 @@ Input → Claude → Decision → Tool Call → Result → Claude → Decision �
 ```
 
 Every agent is a variation on this loop. The differences are:
+
 - What tools are available
 - When to stop
 - How errors are handled
@@ -26,10 +27,11 @@ One agent, one task, stops when done.
 async function simpleAgent(task: string, tools: Tool[]) {
   const messages: MessageParam[] = [{ role: "user", content: task }];
 
-  for (let turn = 0; turn < 20; turn++) {  // max turns as safety net
+  for (let turn = 0; turn < 20; turn++) {
+    // max turns as safety net
     const response = await client.messages.create({
-      model: "claude-sonnet-4-6",
-      max_tokens: 4096,
+      model: "claude-sonnet-5-6",
+      max_tokens: 16000, // thinking is always on and counts toward this
       tools,
       messages,
     });
@@ -41,9 +43,23 @@ async function simpleAgent(task: string, tools: Tool[]) {
     }
 
     if (response.stop_reason === "tool_use") {
-      const results = await executeTools(response.content, tools);
+      // Every call goes through runTool (see Tool Errors below), which enforces
+      // the allowlist. Return all results in one user message.
+      const results = await Promise.all(
+        response.content
+          .filter(
+            (block): block is Anthropic.ToolUseBlock =>
+              block.type === "tool_use",
+          )
+          .map(runTool),
+      );
       messages.push({ role: "user", content: results });
+      continue;
     }
+
+    // Anything else (refusal, max_tokens, ...) must not loop: the next request
+    // would end on this assistant turn and be rejected.
+    throw new Error(`Agent stopped: ${response.stop_reason}`);
   }
 
   throw new Error("Agent exceeded max turns");
@@ -64,7 +80,7 @@ async function orchestrate(task: string) {
 
   // Step 2: Execute in parallel
   const results = await Promise.all(
-    plan.subtasks.map((subtask) => workerAgent(subtask))
+    plan.subtasks.map((subtask) => workerAgent(subtask)),
   );
 
   // Step 3: Synthesize
@@ -88,11 +104,11 @@ Each stage's output is the next stage's input. Good for transformation chains.
 
 ```typescript
 const pipeline: Array<(input: string) => Promise<string>> = [
-  (input) => researchAgent(input),      // gather information
-  (input) => structureAgent(input),     // organize it
-  (input) => draftAgent(input),         // write it
-  (input) => reviewAgent(input),        // critique it
-  (input) => refineAgent(input),        // improve it
+  (input) => researchAgent(input), // gather information
+  (input) => structureAgent(input), // organize it
+  (input) => draftAgent(input), // write it
+  (input) => reviewAgent(input), // critique it
+  (input) => refineAgent(input), // improve it
 ];
 
 async function runPipeline(initialInput: string): Promise<string> {
@@ -116,7 +132,7 @@ Generate, evaluate, improve. Loop until quality threshold met.
 async function evaluatorOptimizer(
   task: string,
   maxRounds = 5,
-  threshold = 0.85
+  threshold = 0.85,
 ) {
   let solution = await generatorAgent(task);
 
@@ -146,10 +162,10 @@ Process many items independently (map), combine results (reduce).
 async function mapReduce<T, R>(
   items: T[],
   mapper: (item: T) => Promise<R>,
-  reducer: (results: R[]) => Promise<string>
+  reducer: (results: R[]) => Promise<string>,
 ) {
   // Map: process each item (parallelized)
-  const BATCH_SIZE = 10;  // respect rate limits
+  const BATCH_SIZE = 10; // respect rate limits
   const results: R[] = [];
 
   for (let i = 0; i < items.length; i += BATCH_SIZE) {
@@ -166,7 +182,7 @@ async function mapReduce<T, R>(
 const summary = await mapReduce(
   sourceFiles,
   (file) => analyzeFileAgent(file),
-  (analyses) => synthesizeAgent(analyses)
+  (analyses) => synthesizeAgent(analyses),
 );
 ```
 
@@ -175,6 +191,7 @@ const summary = await mapReduce(
 ## Tool Design Principles
 
 ### Make tools atomic
+
 Each tool does one thing. Claude composes them.
 
 ```typescript
@@ -189,6 +206,7 @@ const runTestsTool = { name: "run_tests", ... };
 ```
 
 ### Describe tools for Claude, not for a function signature
+
 ```typescript
 // BAD description (too terse)
 { name: "search", description: "Search files" }
@@ -204,12 +222,13 @@ const runTestsTool = { name: "run_tests", ... };
 ```
 
 ### Return structured, typed results
+
 ```typescript
 interface ToolResult {
   success: boolean;
   data?: unknown;
   error?: string;
-  hint?: string;  // guidance for Claude on what to try next if failed
+  hint?: string; // guidance for Claude on what to try next if failed
 }
 ```
 
@@ -238,7 +257,7 @@ class RateLimitedAgent {
 
   private async waitForCapacity() {
     while (this.running >= this.MAX_CONCURRENT) {
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
     }
   }
 }
@@ -266,7 +285,7 @@ interface AgentRun {
 
 // Log to your monitoring system
 async function tracedAgent(task: string) {
-  const run: AgentRun = { id: uuid(), task, model: "claude-sonnet-4-6", ... };
+  const run: AgentRun = { id: uuid(), task, model: "claude-sonnet-5-6", ... };
 
   try {
     const result = await simpleAgent(task, tools);
@@ -282,3 +301,78 @@ async function tracedAgent(task: string) {
   }
 }
 ```
+
+---
+
+## Tool Errors Go Back to Claude
+
+A failing tool should not crash the loop. Return the failure as a `tool_result` with `is_error: true` and let Claude decide whether to retry with different input, try another tool or report back. Never drop the result: every `tool_use` block needs a matching `tool_result`, and when one assistant turn calls several tools, return all the results together in a single user message.
+
+```typescript
+import type Anthropic from "@anthropic-ai/sdk";
+
+async function runTool(
+  block: Anthropic.ToolUseBlock,
+): Promise<Anthropic.ToolResultBlockParam> {
+  // Enforce the allowlist here, at the one place every call passes through
+  // (see Guardrails below): a tool Claude names but you didn't allow never runs.
+  if (!GUARDRAILS.allowedTools.has(block.name)) {
+    return {
+      type: "tool_result",
+      tool_use_id: block.id,
+      is_error: true,
+      content: `Tool "${block.name}" is not allowed in this agent.`,
+    };
+  }
+  try {
+    const result = await executeTool(block.name, block.input);
+    return {
+      type: "tool_result",
+      tool_use_id: block.id,
+      content: JSON.stringify(result),
+    };
+  } catch (err) {
+    return {
+      type: "tool_result",
+      tool_use_id: block.id,
+      is_error: true,
+      content: `Tool failed: ${err instanceof Error ? err.message : String(err)}. You may retry with different parameters.`,
+    };
+  }
+}
+```
+
+---
+
+## Guardrails
+
+Cap every loop you host. A runaway loop costs money silently. Check the limits before each model call:
+
+```typescript
+const GUARDRAILS = {
+  maxTurns: 20, // stop a loop that isn't converging
+  maxTokensTotal: 500_000, // cost ceiling across the whole run
+  timeoutMs: 10 * 60_000, // wall clock; turns on current models can run for minutes
+  allowedTools: new Set(["read_file", "search_code"]), // allowlist, never a denylist; runTool enforces it
+};
+
+function checkGuardrails(state: {
+  turns: number;
+  tokens: number;
+  startTime: number;
+}) {
+  if (state.turns >= GUARDRAILS.maxTurns) throw new Error("Max turns exceeded");
+  if (state.tokens >= GUARDRAILS.maxTokensTotal)
+    throw new Error("Token budget exceeded");
+  if (Date.now() - state.startTime > GUARDRAILS.timeoutMs)
+    throw new Error("Timeout");
+}
+```
+
+Hard caps stop a run abruptly. To have the model pace itself and wrap up gracefully instead, give it a task budget (`output_config.task_budget`, beta) alongside the hard caps.
+
+---
+
+## MCP Servers
+
+To expose your own tools to Claude Code or any MCP client, build an MCP server with the official TypeScript SDK (`@modelcontextprotocol/sdk`). Its API changed between major versions, so follow the examples for the version you install rather than copying a snippet: see the [MCP TypeScript SDK docs](https://github.com/modelcontextprotocol/typescript-sdk) and the [MCP specification](https://modelcontextprotocol.io).

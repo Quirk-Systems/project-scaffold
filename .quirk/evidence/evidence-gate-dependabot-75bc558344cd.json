@@ -6,9 +6,7 @@
   "subject": {
     "base_commit": "71454ff581c9c5b3b96aa530897b4dc16383957a",
     "commit": "75bc558344cdd402523d402ff9816fc115cf1ba0",
-    "changed_paths": [
-      ".github/workflows/evidence-binding.yml"
-    ]
+    "changed_paths": [".github/workflows/evidence-binding.yml"]
   },
   "claims": [
     {
@@ -16,9 +14,7 @@
       "claim_type": "governance",
       "authority_effect": "none",
       "statement": "The Evidence Binding caller job runs unless Dependabot both opened the pull request and triggered the run, so Dependabot's own manifest and lockfile bumps no longer fail for lack of a receipt they cannot write (issue #177, cause 2). A push to a Dependabot branch by any other actor still runs the full gate. The pinned validator (Quirk-Systems/.github@ed2f2ff7caacdb7a148ac9811dce1e7cce48a7c8), contents: read, and the absence of inputs and secrets are unchanged. The skip behaviour on hosted GitHub Actions is not established by this receipt. Owner review is not established.",
-      "evidence_paths": [
-        ".github/workflows/evidence-binding.yml"
-      ]
+      "evidence_paths": [".github/workflows/evidence-binding.yml"]
     }
   ],
   "artifacts": [
