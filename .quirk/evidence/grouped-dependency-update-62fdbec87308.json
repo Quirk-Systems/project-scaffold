@@ -1,0 +1,126 @@
+{
+  "schema_version": "evidence-receipt.v1",
+  "receipt_id": "qreceipt.grouped-dependency-update.62fdbec87308",
+  "repository": "Quirk-Systems/project-scaffold",
+  "status": "verified",
+  "subject": {
+    "base_commit": "aafc4dddba08346a2734a9a0f7990cb7a0e22147",
+    "commit": "62fdbec873088453ce935e9bcfbab77753490adb",
+    "changed_paths": [
+      ".github/workflows/ci.yml",
+      ".github/workflows/deps-audit.yml",
+      "bun.lock",
+      "package.json",
+      "patches/@next%2Feslint-plugin-next@16.4.6.patch",
+      "patches/@next%2Feslint-plugin-next@16.5.3.patch",
+      "src/__tests__/ci-workflow.test.ts"
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "qclaim.grouped-dependency-update.62fdbec87308",
+      "claim_type": "evidence",
+      "authority_effect": "none",
+      "statement": "Groups the open Dependabot updates that main does not already carry into one lockfile change, bumps the matching GitHub Actions pins and the TruffleHog regression assertion, rebinds the unchanged get-root-dirs patch to @next/eslint-plugin-next 16.5.3, and resolves the js-yaml, minimatch and ws advisories that bun audit --prod reported. Browser tests, database tests, the Docker image and hosted CI are not established by these local checks. Merge approval is not established.",
+      "evidence_paths": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/deps-audit.yml",
+        "bun.lock",
+        "package.json",
+        "patches/@next%2Feslint-plugin-next@16.4.6.patch",
+        "patches/@next%2Feslint-plugin-next@16.5.3.patch",
+        "src/__tests__/ci-workflow.test.ts"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "state": "present",
+      "git_blob": "eb905f60ce6f537d93098be1c782874dc30dc52d",
+      "sha256": "sha256:78ea09a3fb97448bf282bf6b0c74171ca1c87b1c1ce2fbda43010eedce2590e8"
+    },
+    {
+      "path": ".github/workflows/deps-audit.yml",
+      "state": "present",
+      "git_blob": "2b95b3e87d5aab8970ead9090359f64744e4917d",
+      "sha256": "sha256:7667b3fde8a91bd89d22a7885859dba17b210cbfe21d3d8a74c04a786052e2d8"
+    },
+    {
+      "path": "bun.lock",
+      "state": "present",
+      "git_blob": "709b283de066a7a85dadd3864fa78067e3c588a8",
+      "sha256": "sha256:967147ec7891914953865a1f31dc202119012ec525d3c62e5a4e8b982e55979d"
+    },
+    {
+      "path": "package.json",
+      "state": "present",
+      "git_blob": "84e158f6289d22c16edf2b29d47c6356dcc1c8f5",
+      "sha256": "sha256:3ab294223daebc57c23e4319d4f1e3987a61190314c38772ee14dd34ecd3da3e"
+    },
+    {
+      "path": "patches/@next%2Feslint-plugin-next@16.4.6.patch",
+      "state": "deleted",
+      "git_blob": null,
+      "sha256": null
+    },
+    {
+      "path": "patches/@next%2Feslint-plugin-next@16.5.3.patch",
+      "state": "present",
+      "git_blob": "316c9b56fb7eae7bed6c2c7d542fde9fbdb0a9ca",
+      "sha256": "sha256:9fe0bcf2541a40193ed8e427a9ee034a92c00882d064054f99697ec3087368c8"
+    },
+    {
+      "path": "src/__tests__/ci-workflow.test.ts",
+      "state": "present",
+      "git_blob": "ab613c20585d2d651019bdd15bedf13cb2fac6fe",
+      "sha256": "sha256:9db53c68fe8f699d775d4d9ebd5acaea17fef623715c88cd4b184d969660439e"
+    }
+  ],
+  "verification": {
+    "commands": [
+      {
+        "command": "bun install --frozen-lockfile",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun audit --prod",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun run lint",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun run type-check",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun run test:run",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun run test:halo",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "SKIP_ENV_VALIDATION=1 bun run build",
+        "result": "pass",
+        "exit_code": 0
+      }
+    ],
+    "verified_at": "2027-01-01T10:28:42Z"
+  },
+  "authority": {
+    "admission_effect": "none",
+    "authority_ref": null
+  },
+  "correction": null,
+  "receipt_sha256": "sha256:b250cff1cb271ffa738bafc685be33d9cdb3ed0fd3b670f78675cbe8b7fec45a"
+}

@@ -1,0 +1,80 @@
+{
+  "schema_version": "evidence-receipt.v1",
+  "receipt_id": "qreceipt.sharp-override-update.6918394d50de",
+  "repository": "Quirk-Systems/project-scaffold",
+  "status": "verified",
+  "subject": {
+    "base_commit": "e9144dd30464c11fdd31624110b3d197f303a17f",
+    "commit": "6918394d50de1dade748e174ba32d904df3b3129",
+    "changed_paths": ["bun.lock", "package.json"]
+  },
+  "claims": [
+    {
+      "claim_id": "qclaim.sharp-override-update.6918394d50de",
+      "claim_type": "evidence",
+      "authority_effect": "none",
+      "statement": "Raises the sharp override from ^0.35.5 to ^0.35.6 so the locked version satisfies the optional ^0.35.6 range that Next.js 16.5.3 declares. Browser tests, database tests, the Docker image and hosted CI are not established by these local checks. Merge approval is not established.",
+      "evidence_paths": ["bun.lock", "package.json"]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "bun.lock",
+      "state": "present",
+      "git_blob": "59f896e3b4b573664319859fb5a0b89c4b4f579a",
+      "sha256": "sha256:bae27ce659fcaf45540fd18f5ea78be27c14f359a3a23fa3d6c5b3a05e573737"
+    },
+    {
+      "path": "package.json",
+      "state": "present",
+      "git_blob": "458627914f3025e3727463c28953d153365a8452",
+      "sha256": "sha256:839f3686cd0a8d679a1b71b12667bbd7cba2282d1b0de937da479fc95eb00640"
+    }
+  ],
+  "verification": {
+    "commands": [
+      {
+        "command": "bun install --frozen-lockfile",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun audit --prod",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun run lint",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun run type-check",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun run test:run",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun run test:halo",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "SKIP_ENV_VALIDATION=1 bun run build",
+        "result": "pass",
+        "exit_code": 0
+      }
+    ],
+    "verified_at": "2027-01-01T11:40:56Z"
+  },
+  "authority": {
+    "admission_effect": "none",
+    "authority_ref": null
+  },
+  "correction": null,
+  "receipt_sha256": "sha256:43a2c1f4a806f7f34c58b6e26ac812a9d85d2e12b9bd3fc2964b0f95c0c53e5a"
+}

@@ -1,0 +1,80 @@
+{
+  "schema_version": "evidence-receipt.v1",
+  "receipt_id": "qreceipt.undici-override-update.dc833147bf48",
+  "repository": "Quirk-Systems/project-scaffold",
+  "status": "verified",
+  "subject": {
+    "base_commit": "a7b782ef38057bd1fdd2b8d5adfd85fa6e61d42c",
+    "commit": "dc833147bf48278cce088f2a5dfbc17f33585a4a",
+    "changed_paths": ["bun.lock", "package.json"]
+  },
+  "claims": [
+    {
+      "claim_id": "qclaim.undici-override-update.dc833147bf48",
+      "claim_type": "evidence",
+      "authority_effect": "none",
+      "statement": "Raises the undici override from 8.12.3 to 8.14.1 so the locked version satisfies the ^8.14.1 range that jsdom 31.3.0 declares. Browser tests, database tests, the Docker image and hosted CI are not established by these local checks. Merge approval is not established.",
+      "evidence_paths": ["bun.lock", "package.json"]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "bun.lock",
+      "state": "present",
+      "git_blob": "10a96309d9751c86e94aeb664b3ad4e28fcb0fc2",
+      "sha256": "sha256:af656b36139c723cd6e1bed5b24ee6cfbc099d39e723fdae29216ccdfc44c214"
+    },
+    {
+      "path": "package.json",
+      "state": "present",
+      "git_blob": "60c1b9fb2684e3b2af94bf6bee687551493ffca0",
+      "sha256": "sha256:ddb35ec9155255a7dd75ecf86d935dad0b8372b0d2f433aa8ffefd843dc86495"
+    }
+  ],
+  "verification": {
+    "commands": [
+      {
+        "command": "bun install --frozen-lockfile",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun audit --prod",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun run lint",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun run type-check",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun run test:run",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "bun run test:halo",
+        "result": "pass",
+        "exit_code": 0
+      },
+      {
+        "command": "SKIP_ENV_VALIDATION=1 bun run build",
+        "result": "pass",
+        "exit_code": 0
+      }
+    ],
+    "verified_at": "2027-01-01T11:34:33Z"
+  },
+  "authority": {
+    "admission_effect": "none",
+    "authority_ref": null
+  },
+  "correction": null,
+  "receipt_sha256": "sha256:f1c0126efa71e1b9a9dbef8609c1268d52666869c8e8e9cf834605116e83ff3a"
+}
